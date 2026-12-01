@@ -1,0 +1,41 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.agent",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo ERC-8004 Agent Identity",
+  "description": "Registers an agent on the ERC-8004 Identity Registry (required for the hackathon) and reads an agent's on-chain identity.",
+  "kind": "writer",
+  "command": ["node", "dist/main.js"],
+  "build": { "command": ["npm", "ci"], "then": ["npm", "run", "build"], "produces": "dist/" },
+  "ops": {
+  "run": {
+    "inputSchema": "./schemas/run.input.json",
+    "outputSchema": "./schemas/run.output.json",
+    "description": "Look up an agent identity: owner, agentURI and agent wallet.",
+    "idempotent": false,
+    "exampleInput": {
+      "agentId": "1"
+    }
+  },
+  "register": {
+    "inputSchema": "./schemas/register.input.json",
+    "outputSchema": "./schemas/register.output.json",
+    "description": "Register a new agent identity from the configured key. Needs CELO_PRIVATE_KEY.",
+    "idempotent": false,
+    "exampleInput": {
+      "agentURI": "https://example.com/agent.json"
+    }
+  }
+},
+  "kindConsumes": [],
+  "kindProduces": ["celo_agent"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org", "network:https://forno.celo-sepolia.celo-testnet.org"],
+    "writes": ["fs:dist/**", "chain:transactions"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 60000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

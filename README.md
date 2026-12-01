@@ -436,7 +436,7 @@ Built and verified:
 - Python, plain Node, and NestJS templates
 - scaffolder that verifies its own output
 - NestJS module template, scaffold-verified end to end
-- 92-test suite with negative fixtures
+- 100-test suite with negative fixtures
 
 Deliberately not built yet:
 

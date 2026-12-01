@@ -1,0 +1,32 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.gas",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo Gas Oracle",
+  "description": "Current fee data for the active network, plus the estimated cost of a plain CELO transfer.",
+  "kind": "extractor",
+  "command": ["node", "dist/main.js"],
+  "build": { "command": ["npm", "ci"], "then": ["npm", "run", "build"], "produces": "dist/" },
+  "ops": {
+  "run": {
+    "inputSchema": "./schemas/run.input.json",
+    "outputSchema": "./schemas/run.output.json",
+    "description": "Read base fee, priority fee and the estimated cost of a 21000-gas transfer.",
+    "idempotent": false,
+    "exampleInput": {
+      "network": "mainnet"
+    }
+  }
+},
+  "kindConsumes": [],
+  "kindProduces": ["celo_gas"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org", "network:https://forno.celo-sepolia.celo-testnet.org"],
+    "writes": ["fs:dist/**"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 60000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

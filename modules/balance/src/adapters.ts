@@ -1,31 +1,25 @@
-import { createPublicClient, http, getAddress } from 'viem';
-import { celo } from 'viem/chains';
+import { createPublicClient, http, getAddress, type Hex } from 'viem';
 import { LegoError } from './errors';
+import { viemChain, type Network } from './network';
+import type { BalanceReader } from './ports';
 
-export const RPC_URL = process.env.CELO_RPC_URL ?? 'https://forno.celo.org';
+export class ViemBalanceReader implements BalanceReader {
+  checksum(address: string): string { return getAddress(address); }
 
-export class ViemBalanceReader {
-  private readonly client = createPublicClient({ chain: celo, transport: http(RPC_URL) });
-
-  checksum(address: string): string {
-    return getAddress(address);
+  private client(net: Network) {
+    return createPublicClient({ chain: viemChain(net), transport: http(net.rpcUrl) });
   }
 
-  async getBalance(address: `0x${string}`): Promise<bigint> {
+  async getBalance(net: Network, address: string): Promise<bigint> {
     try {
-      return await this.client.getBalance({ address });
+      return await this.client(net).getBalance({ address: address as Hex });
     } catch (err) {
       throw new LegoError('RPC_FAILED', `balance lookup failed: ${
         err instanceof Error ? err.message : String(err)}`, { retryable: true });
     }
   }
 
-  async getBlockNumber(): Promise<bigint> {
-    try {
-      return BigInt(await this.client.getBlockNumber());
-    } catch (err) {
-      throw new LegoError('RPC_FAILED', `block number lookup failed: ${
-        err instanceof Error ? err.message : String(err)}`, { retryable: true });
-    }
+  async getBlockNumber(net: Network): Promise<bigint> {
+    return BigInt(await this.client(net).getBlockNumber());
   }
 }

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.agent register output",
+  "type": "object",
+  "properties": {
+    "agentId": {
+      "type": "string"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    },
+    "attributionTag": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "agentId",
+    "hash",
+    "owner",
+    "network",
+    "explorerUrl",
+    "status"
+  ],
+  "additionalProperties": false
+}

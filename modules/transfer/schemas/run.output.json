@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.transfer run output",
+  "type": "object",
+  "properties": {
+    "hash": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "amountWei": {
+      "type": "string"
+    },
+    "amountCelo": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    },
+    "attributionTag": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hash",
+    "from",
+    "to",
+    "amountWei",
+    "network",
+    "explorerUrl",
+    "status"
+  ],
+  "additionalProperties": false
+}

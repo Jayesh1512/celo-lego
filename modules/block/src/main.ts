@@ -1,19 +1,18 @@
 #!/usr/bin/env node
 /**
- * Celo Block Reader — Reads a block from the Celo mainnet by number, or the latest one.
+ * Celo Block Reader — Reads a block from Celo by number, or the latest one. Switch networks with the network field.
  *
- * THE BOUNDARY. Reads one JSON request on stdin, dispatches one op, writes one JSON
- * response on stdout. Spec: lego spec/CONTRACT.md and spec/CONVENTIONS.md section 7.
- * No domain logic here: it lives in service.ts.
+ * THE BOUNDARY. Reads one JSON request on stdin, dispatches by op, writes one JSON
+ * response on stdout. Spec: lego spec/CONTRACT.md. No domain logic here.
  */
 import { validateInput, validateOutput } from './wire';
 import { Logger } from './log';
 import { LegoError, UsageError } from './errors';
-import { TaskService } from './service';
-import { ViemBlockReader } from './adapters';
+import { buildService } from './service';
 
 const MODULE_ID = 'celo.block';
 const CONTRACT = '1.0';
+const OPS = ["run"];
 
 function emit(envelope: unknown, exitCode: number): void {
   process.stdout.write(`${JSON.stringify(envelope)}\n`);
@@ -37,13 +36,11 @@ async function main(): Promise<void> {
   try {
     req = raw.trim() ? JSON.parse(raw) : {};
   } catch (e) {
-    emit(errorEnvelope('', new UsageError('BAD_ENVELOPE',
-      `stdin is not JSON: ${(e as Error).message}`)), 2);
+    emit(errorEnvelope('', new UsageError('BAD_ENVELOPE', `stdin is not JSON: ${(e as Error).message}`)), 2);
     return;
   }
   if (!req || typeof req !== 'object' || Array.isArray(req)) {
-    emit(errorEnvelope('', new UsageError('BAD_ENVELOPE',
-      'the request must be a JSON object')), 2);
+    emit(errorEnvelope('', new UsageError('BAD_ENVELOPE', 'the request must be a JSON object')), 2);
     return;
   }
 
@@ -59,9 +56,10 @@ async function main(): Promise<void> {
   }
 
   const op: string = req.op ?? 'run';
-  if (op !== 'run') {
+  if (!OPS.includes(op)) {
     log.warn('unknown op requested', { op });
-    emit(errorEnvelope(callId, new UsageError('UNKNOWN_OP', `no such op: ${op}`)), 2);
+    emit(errorEnvelope(callId, new UsageError('UNKNOWN_OP',
+      `no such op: ${op}; this module has ${OPS.join(', ')}`)), 2);
     return;
   }
 
@@ -76,19 +74,17 @@ async function main(): Promise<void> {
   if (problems.length > 0) {
     log.warn('input failed schema validation', { problems: problems.slice(0, 5) });
     emit(errorEnvelope(callId, new UsageError('BAD_INPUT',
-      `input does not satisfy schemas/${op}.input.json`,
-      { problems: problems.slice(0, 10) })), 2);
+      `input does not satisfy schemas/${op}.input.json`, { problems: problems.slice(0, 10) })), 2);
     return;
   }
 
-  const service = new TaskService(new ViemBlockReader(), log);
+  const service = buildService(log);
 
   try {
-    const output = await service.run(payload);
+    const output = await (service as any)[op].call(service, payload);
     const outputProblems = validateOutput(op, output);
     if (outputProblems.length > 0) {
-      log.error('output does not satisfy its own schema',
-                { problems: outputProblems.slice(0, 5) });
+      log.error('output does not satisfy its own schema', { problems: outputProblems.slice(0, 5) });
       emit(errorEnvelope(callId, new LegoError('INTERNAL',
         `output does not satisfy schemas/${op}.output.json`,
         { details: { problems: outputProblems.slice(0, 10) } })), 1);
@@ -100,11 +96,11 @@ async function main(): Promise<void> {
       log.warn('usage error', { code: err.code, message: err.message });
       emit(errorEnvelope(callId, err), 2);
     } else if (err instanceof LegoError) {
-      log.error('run failed', { code: err.code, message: err.message, retryable: err.retryable });
+      log.error('op failed', { op, code: err.code, message: err.message, retryable: err.retryable });
       emit(errorEnvelope(callId, err), 1);
     } else {
       const message = err instanceof Error ? err.message : String(err);
-      log.error('unhandled exception', { message });
+      log.error('unhandled exception', { op, message });
       emit(errorEnvelope(callId, new LegoError('INTERNAL', message)), 1);
     }
   }

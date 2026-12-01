@@ -2,12 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "celo.balance run output",
   "type": "object",
-  "required": [
-    "address",
-    "wei",
-    "celo",
-    "blockNumber"
-  ],
   "properties": {
     "address": {
       "type": "string"
@@ -19,9 +13,18 @@
       "type": "string"
     },
     "blockNumber": {
-      "type": "integer",
-      "minimum": 0
+      "type": "integer"
+    },
+    "network": {
+      "type": "string"
     }
   },
+  "required": [
+    "address",
+    "wei",
+    "celo",
+    "blockNumber",
+    "network"
+  ],
   "additionalProperties": false
 }

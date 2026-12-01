@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.attribution verify output",
+  "type": "object",
+  "properties": {
+    "hash": {
+      "type": "string"
+    },
+    "tagged": {
+      "type": "boolean"
+    },
+    "codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "schemaId": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "hash",
+    "tagged",
+    "codes"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.token approve output",
+  "type": "object",
+  "properties": {
+    "hash": {
+      "type": "string"
+    },
+    "token": {
+      "type": "string"
+    },
+    "spender": {
+      "type": "string"
+    },
+    "amountRaw": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hash",
+    "token",
+    "spender",
+    "amountRaw",
+    "network",
+    "explorerUrl",
+    "status"
+  ],
+  "additionalProperties": false
+}

@@ -16,10 +16,14 @@ application.
 
 ```
 spec/       what is true          (normative documents)
-tools/      proves it             (validator + scaffolder)
+tools/      proves it             (validator, scaffolder, inspector, types, log viewer)
 templates/  shows it working      (starting points, correct by construction)
 examples/   runs today            (modules that conform)
-| `tests/` | proves the proof      (the framework's suite plus this repo's own) |
+modules/    runs against Celo     (the ten production modules — read and write)
+app/        runs the modules      (CLI: discovery, spawn, outcome classification)
+docs/       runs the hackathon    (HACKATHON.md: requirements, tracks, gaps)
+scripts/    one-command setup     (setup.sh: npm ci + build everywhere)
+tests/      proves the proof      (the framework's suite plus this repo's own)
 ```
 
 Read, in this order, before your first edit:
@@ -500,6 +504,8 @@ Task-specific additions:
 | A worked example | `examples/<name>-module/` |
 | A rejection case | `tests/fixtures/<name>-module/` + a test |
 | A new tool | `tools/`, stdlib only, documented in `README.md` |
+| A new Celo capability | `modules/<name>/`, scaffolded with `tools/lego_new.py`, then conformed |
+| Setup or docs for the hackathon | `scripts/`, `docs/` |
 | Reasoning, measurements | `README.md` |
 
 ---

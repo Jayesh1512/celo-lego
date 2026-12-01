@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.token run output",
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": "string"
+    },
+    "decimals": {
+      "type": "integer"
+    },
+    "balance": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "network": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "token",
+    "name",
+    "symbol",
+    "decimals",
+    "network"
+  ],
+  "additionalProperties": false
+}

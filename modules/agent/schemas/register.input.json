@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.agent register input",
+  "type": "object",
+  "properties": {
+    "agentURI": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
+  "required": [
+    "agentURI"
+  ],
+  "additionalProperties": false
+}

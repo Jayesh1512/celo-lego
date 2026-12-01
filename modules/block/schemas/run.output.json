@@ -2,13 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "celo.block run output",
   "type": "object",
-  "required": [
-    "number",
-    "hash",
-    "timestamp",
-    "transactions",
-    "gasUsed"
-  ],
   "properties": {
     "number": {
       "type": "integer",
@@ -33,7 +26,18 @@
         "string",
         "null"
       ]
+    },
+    "network": {
+      "type": "string"
     }
   },
+  "required": [
+    "number",
+    "hash",
+    "timestamp",
+    "transactions",
+    "gasUsed",
+    "network"
+  ],
   "additionalProperties": false
 }

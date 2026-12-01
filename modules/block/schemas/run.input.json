@@ -4,8 +4,14 @@
   "type": "object",
   "properties": {
     "number": {
+      "type": "string"
+    },
+    "network": {
       "type": "string",
-      "description": "Decimal block number, or omit for latest."
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
     }
   },
   "additionalProperties": false

@@ -1,0 +1,41 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.attribution",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo Attribution Tags",
+  "description": "Builds the ERC-8021 attribution suffix for a code, and verifies the tag on a transaction. The hackathon only credits tagged transactions.",
+  "kind": "checker",
+  "command": ["node", "dist/main.js"],
+  "build": { "command": ["npm", "ci"], "then": ["npm", "run", "build"], "produces": "dist/" },
+  "ops": {
+  "run": {
+    "inputSchema": "./schemas/run.input.json",
+    "outputSchema": "./schemas/run.output.json",
+    "description": "Encode an attribution code into the calldata suffix.",
+    "idempotent": false,
+    "exampleInput": {
+      "code": "celo_ab12cd34"
+    }
+  },
+  "verify": {
+    "inputSchema": "./schemas/verify.input.json",
+    "outputSchema": "./schemas/verify.output.json",
+    "description": "Decode the attribution tag from a mined transaction.",
+    "idempotent": false,
+    "exampleInput": {
+      "hash": "0x5ed3b2059d3268ab8c90dfa07d4239ebf38516e7ecb4d8eb7681037c603027e7"
+    }
+  }
+},
+  "kindConsumes": [],
+  "kindProduces": ["celo_attribution"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org", "network:https://forno.celo-sepolia.celo-testnet.org"],
+    "writes": ["fs:dist/**"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 60000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

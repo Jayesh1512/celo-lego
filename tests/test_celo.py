@@ -31,7 +31,16 @@ APP = os.path.join(APP_DIR, "dist", "cli.js")
 TYPES_TOOL = os.path.join(ROOT, "tools", "lego_types.py")
 CONFORM_TOOL = os.path.join(ROOT, "tools", "lego_conform.py")
 
-MODULE_DIRS = {"celo.block": "block", "celo.balance": "balance", "celo.tx": "tx"}
+MODULE_DIRS = {
+    "celo.block": "block", "celo.balance": "balance", "celo.tx": "tx",
+    "celo.network": "network", "celo.gas": "gas",
+    "celo.attribution": "attribution", "celo.transfer": "transfer",
+    "celo.token": "token", "celo.agent": "agent", "celo.x402": "x402",
+}
+
+# Modules that send transactions. Any test that executes these must run WITHOUT a
+# key in the environment, or it would spend real money.
+WRITE_MODULES = {"transfer", "token", "agent", "x402"}
 
 LIVE = os.environ.get("CELO_LIVE") == "1"
 
@@ -68,7 +77,7 @@ def run_app(args, env=None):
 # ---------------------------------------------------------------------------
 
 class ModuleArtifacts(unittest.TestCase):
-    def test_three_celo_modules_are_present(self):
+    def test_all_celo_modules_are_present(self):
         found = {}
         for name in sorted(os.listdir(MODULES)):
             manifest_path = os.path.join(MODULES, name, "lego.json")
@@ -219,11 +228,16 @@ class AppContract(unittest.TestCase):
 @unittest.skipUnless(LIVE, "set CELO_LIVE=1 to run against forno.celo.org")
 class LiveChain(unittest.TestCase):
     def test_every_module_conforms(self):
+        # The validator spawns each module with its example input. For the write
+        # modules that would send a real transaction if a key were present, so the
+        # key is stripped here — deliberately, not incidentally.
+        safe_env = {k: v for k, v in os.environ.items()
+                    if k not in ("CELO_PRIVATE_KEY", "AGENT_PRIVATE_KEY")}
         for mid, name in MODULE_DIRS.items():
             proc = subprocess.run(
                 [sys.executable, CONFORM_TOOL, os.path.join(MODULES, name),
                  "--examples", "--json"],
-                capture_output=True, text=True, timeout=180)
+                capture_output=True, text=True, timeout=180, env=safe_env)
             report = json.loads(proc.stdout)
             self.assertTrue(report["conforms"],
                             f"{mid} does not conform: {report['failures']}")
@@ -247,6 +261,84 @@ class LiveChain(unittest.TestCase):
         proc = run_app(["tx", fake_hash])
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("TX_NOT_FOUND", proc.stderr)
+
+
+class NetworkSwitch(unittest.TestCase):
+    """One flag, two chains. Offline: the URLs and ids the modules would use."""
+
+    def test_network_module_reports_both_networks(self):
+        with open(os.path.join(MODULES, "network", "schemas", "run.input.json")) as f:
+            schema = json.load(f)
+        self.assertEqual(schema["properties"]["network"]["enum"], ["mainnet", "testnet"])
+
+    def test_every_module_accepts_a_network_field(self):
+        """Some ops are chain-agnostic (encoding a tag), so check across all of them."""
+        for mid, name in MODULE_DIRS.items():
+            accepts = False
+            for schema_file in sorted(os.listdir(os.path.join(MODULES, name, "schemas"))):
+                if not schema_file.endswith(".input.json"):
+                    continue
+                with open(os.path.join(MODULES, name, "schemas", schema_file)) as f:
+                    schema = json.load(f)
+                if "network" in schema.get("properties", {}):
+                    accepts = True
+                    break
+            self.assertTrue(accepts, f"{mid} cannot be pointed at a testnet")
+
+
+class Attribution(unittest.TestCase):
+    """Tagging is required by the hackathon and is pure — no chain needed."""
+
+    def test_tag_encodes_offline(self):
+        proc = run_app(["tag", "celo_ab12cd34"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = json.loads(proc.stdout)
+        self.assertEqual(out["code"], "celo_ab12cd34")
+        self.assertTrue(out["suffix"].startswith("0x"))
+        self.assertGreater(out["bytes"], 4)
+
+    def test_bad_tag_is_rejected(self):
+        proc = run_app(["tag", "NOT A TAG"])
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("BAD_INPUT", proc.stderr)
+
+
+@unittest.skipUnless(LIVE, "set CELO_LIVE=1 to run against Celo")
+class LiveCapabilities(unittest.TestCase):
+    def test_mainnet_and_testnet_are_different_chains(self):
+        main = json.loads(run_app(["network"]).stdout)
+        dev = json.loads(run_app(["network", "--dev"]).stdout)
+        self.assertEqual(main["chainId"], 42220)
+        self.assertEqual(dev["chainId"], 11142220)
+        self.assertTrue(main["isMainnet"])
+        self.assertFalse(dev["isMainnet"])
+
+    def test_gas_reports_a_positive_price(self):
+        out = json.loads(run_app(["gas"]).stdout)
+        self.assertGreater(int(out["gasPrice"]), 0)
+        self.assertGreater(int(out["estimatedTransferCostWei"]), 0)
+
+    def test_tokens_resolve_by_symbol(self):
+        """Symbols are not all upper-case; cNGN and wARS broke a naive lookup."""
+        usdc = json.loads(run_app(["token", "USDC"]).stdout)
+        self.assertEqual(usdc["symbol"], "USDC")
+        self.assertEqual(usdc["decimals"], 6)
+
+        cngn = json.loads(run_app(["token", "cNGN"]).stdout)
+        self.assertEqual(cngn["symbol"], "cNGN")
+        self.assertEqual(cngn["decimals"], 6)
+
+        wars = json.loads(run_app(["token", "wARS"]).stdout)
+        self.assertEqual(wars["symbol"], "wARS")
+        self.assertEqual(wars["decimals"], 18)
+
+    def test_same_query_on_both_networks(self):
+        zero = "0x0000000000000000000000000000000000000000"
+        main = json.loads(run_app(["balance", zero]).stdout)
+        dev = json.loads(run_app(["balance", zero, "--dev"]).stdout)
+        self.assertEqual(main["network"], "mainnet")
+        self.assertEqual(dev["network"], "testnet")
+        self.assertNotEqual(main["blockNumber"], dev["blockNumber"])
 
 
 if __name__ == "__main__":

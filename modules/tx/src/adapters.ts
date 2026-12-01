@@ -1,41 +1,33 @@
-import { createPublicClient, http } from 'viem';
-import { celo } from 'viem/chains';
+import { createPublicClient, http, type Hex } from 'viem';
 import { LegoError } from './errors';
-import type { TxReader, TxView, TxReceiptView } from './ports';
-
-export const RPC_URL = process.env.CELO_RPC_URL ?? 'https://forno.celo.org';
+import { viemChain, type Network } from './network';
+import type { TxReader, TxView } from './ports';
 
 export class ViemTxReader implements TxReader {
-  private readonly client = createPublicClient({ chain: celo, transport: http(RPC_URL) });
+  private client(net: Network) {
+    return createPublicClient({ chain: viemChain(net), transport: http(net.rpcUrl) });
+  }
 
-  async getTransaction(hash: string): Promise<TxView> {
+  async getTransaction(net: Network, hash: string): Promise<TxView> {
     try {
-      const tx = await this.client.getTransaction({ hash: hash as `0x${string}` });
-      return {
-        hash: tx.hash,
-        from: tx.from,
-        to: tx.to ?? null,
-        value: tx.value,
-        blockNumber: tx.blockNumber ?? null,
-      };
+      const tx = await this.client(net).getTransaction({ hash: hash as Hex });
+      return { hash: tx.hash, from: tx.from, to: tx.to ?? null, value: tx.value,
+               blockNumber: tx.blockNumber ?? null };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/not be found|could not be found|TransactionNotFound/i.test(message)) {
-        throw new LegoError('TX_NOT_FOUND', `no transaction with hash ${hash}`,
-                            { retryable: false });
+        throw new LegoError('TX_NOT_FOUND', `no transaction ${hash} on ${net.name}`);
       }
-      throw new LegoError('RPC_FAILED', `transaction lookup failed: ${message}`,
-                          { retryable: true });
+      throw new LegoError('RPC_FAILED', `transaction lookup failed: ${message}`, { retryable: true });
     }
   }
 
-  async getReceipt(hash: string): Promise<TxReceiptView | null> {
+  async getReceipt(net: Network, hash: string) {
     try {
-      const receipt = await this.client.getTransactionReceipt({ hash: hash as `0x${string}` });
-      return { status: receipt.status === 'success' ? 'success' : 'reverted' };
+      const receipt = await this.client(net).getTransactionReceipt({ hash: hash as Hex });
+      return { status: receipt.status === 'success' ? 'success' as const : 'reverted' as const };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      // A pending transaction has no receipt yet; that is data, not an error.
       if (/not be found|could not be found|TransactionReceiptNotFound|is not mined/i.test(message)) {
         return null;
       }

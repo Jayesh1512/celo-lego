@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.x402 run output",
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string"
+    },
+    "status": {
+      "type": "integer"
+    },
+    "paid": {
+      "type": "boolean"
+    },
+    "contentType": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "body": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "url",
+    "status",
+    "paid",
+    "body",
+    "network"
+  ],
+  "additionalProperties": false
+}

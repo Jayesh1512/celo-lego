@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.gas run output",
+  "type": "object",
+  "properties": {
+    "network": {
+      "type": "string"
+    },
+    "baseFeePerGas": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "maxPriorityFeePerGas": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "maxFeePerGas": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "gasPrice": {
+      "type": "string"
+    },
+    "estimatedTransferCostWei": {
+      "type": "string"
+    },
+    "estimatedTransferCostCelo": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "network",
+    "gasPrice",
+    "estimatedTransferCostWei",
+    "estimatedTransferCostCelo"
+  ],
+  "additionalProperties": false
+}

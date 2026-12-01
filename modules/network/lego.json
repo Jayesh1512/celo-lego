@@ -1,0 +1,32 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.network",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo Network Info",
+  "description": "Reports which network is active (mainnet or testnet) and its live block height. The switch every other module follows.",
+  "kind": "extractor",
+  "command": ["node", "dist/main.js"],
+  "build": { "command": ["npm", "ci"], "then": ["npm", "run", "build"], "produces": "dist/" },
+  "ops": {
+  "run": {
+    "inputSchema": "./schemas/run.input.json",
+    "outputSchema": "./schemas/run.output.json",
+    "description": "Report the active network, chain id and latest block.",
+    "idempotent": false,
+    "exampleInput": {
+      "network": "mainnet"
+    }
+  }
+},
+  "kindConsumes": [],
+  "kindProduces": ["celo_network"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org", "network:https://forno.celo-sepolia.celo-testnet.org"],
+    "writes": ["fs:dist/**"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 60000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

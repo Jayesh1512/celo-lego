@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.agent run input",
+  "type": "object",
+  "properties": {
+    "agentId": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
+  "required": [
+    "agentId"
+  ],
+  "additionalProperties": false
+}

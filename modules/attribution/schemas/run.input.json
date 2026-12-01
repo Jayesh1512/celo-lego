@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.attribution run input",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "A code matching [a-z0-9_]{1,32}."
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}

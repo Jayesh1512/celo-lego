@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.x402 run input",
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "maxAmountPerPayment": {
+      "type": "string",
+      "description": "USD cap per payment as a decimal string, e.g. 0.50. Lifts the library default of 1 USD."
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
+  "required": [
+    "url"
+  ],
+  "additionalProperties": false
+}

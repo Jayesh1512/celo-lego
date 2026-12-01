@@ -2,14 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "celo.balance run input",
   "type": "object",
+  "properties": {
+    "address": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
   "required": [
     "address"
   ],
-  "properties": {
-    "address": {
-      "type": "string",
-      "description": "0x-prefixed 20-byte address."
-    }
-  },
   "additionalProperties": false
 }

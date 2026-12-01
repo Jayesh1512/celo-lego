@@ -1,6 +1,5 @@
 /**
  * Typed errors. The boundary turns these into error envelopes.
- * Spec: lego spec/CONVENTIONS.md section 7.
  */
 export interface ErrorPayload {
   code: string;
@@ -24,9 +23,7 @@ export class LegoError extends Error {
   }
 
   toDict(): ErrorPayload {
-    const payload: ErrorPayload = {
-      code: this.code, message: this.message, retryable: this.retryable,
-    };
+    const payload: ErrorPayload = { code: this.code, message: this.message, retryable: this.retryable };
     if (this.details) payload.details = this.details;
     return payload;
   }

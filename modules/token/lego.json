@@ -1,0 +1,55 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.token",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo ERC-20 Token",
+  "description": "Reads an ERC-20 (name, symbol, decimals, balance) and sends transfers or approvals, tagged for attribution.",
+  "kind": "extractor",
+  "command": ["node", "dist/main.js"],
+  "build": { "command": ["npm", "ci"], "then": ["npm", "run", "build"], "produces": "dist/" },
+  "ops": {
+  "run": {
+    "inputSchema": "./schemas/run.input.json",
+    "outputSchema": "./schemas/run.output.json",
+    "description": "Read token metadata, and the balance of an address if given.",
+    "idempotent": false,
+    "exampleInput": {
+      "token": "USDC",
+      "address": "0x0000000000000000000000000000000000000000"
+    }
+  },
+  "transfer": {
+    "inputSchema": "./schemas/transfer.input.json",
+    "outputSchema": "./schemas/transfer.output.json",
+    "description": "Send ERC-20 tokens. Needs CELO_PRIVATE_KEY.",
+    "idempotent": false,
+    "exampleInput": {
+      "token": "USDC",
+      "to": "0x0000000000000000000000000000000000000000",
+      "amount": "0.1"
+    }
+  },
+  "approve": {
+    "inputSchema": "./schemas/approve.input.json",
+    "outputSchema": "./schemas/approve.output.json",
+    "description": "Approve a spender (for example Permit2 or a router). Needs CELO_PRIVATE_KEY.",
+    "idempotent": false,
+    "exampleInput": {
+      "token": "USDC",
+      "spender": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "amount": "1"
+    }
+  }
+},
+  "kindConsumes": [],
+  "kindProduces": ["celo_token"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org", "network:https://forno.celo-sepolia.celo-testnet.org"],
+    "writes": ["fs:dist/**", "chain:transactions"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 60000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

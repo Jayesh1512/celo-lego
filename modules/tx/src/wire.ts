@@ -8,12 +8,14 @@
 
 export interface RunInput {
   hash: string;
+  network?: "mainnet" | "testnet";
 }
 
 export interface RunOutput {
   blockNumber?: number | null;
   from: string;
   hash: string;
+  network: string;
   status: "success" | "reverted" | "pending";
   to?: string | null;
   value: string;
@@ -27,7 +29,13 @@ export const SCHEMAS: Record<string, any> = {
       "additionalProperties": false,
       "properties": {
         "hash": {
-          "description": "0x-prefixed 32-byte transaction hash.",
+          "type": "string"
+        },
+        "network": {
+          "enum": [
+            "mainnet",
+            "testnet"
+          ],
           "type": "string"
         }
       },
@@ -51,6 +59,9 @@ export const SCHEMAS: Record<string, any> = {
           "type": "string"
         },
         "hash": {
+          "type": "string"
+        },
+        "network": {
           "type": "string"
         },
         "status": {
@@ -79,7 +90,8 @@ export const SCHEMAS: Record<string, any> = {
         "from",
         "value",
         "valueCelo",
-        "status"
+        "status",
+        "network"
       ],
       "title": "celo.tx run output",
       "type": "object"

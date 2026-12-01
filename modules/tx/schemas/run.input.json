@@ -2,14 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "celo.tx run input",
   "type": "object",
+  "properties": {
+    "hash": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
   "required": [
     "hash"
   ],
-  "properties": {
-    "hash": {
-      "type": "string",
-      "description": "0x-prefixed 32-byte transaction hash."
-    }
-  },
   "additionalProperties": false
 }

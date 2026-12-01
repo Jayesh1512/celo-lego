@@ -7,6 +7,7 @@
  */
 
 export interface RunInput {
+  network?: "mainnet" | "testnet";
   number?: string;
 }
 
@@ -14,6 +15,7 @@ export interface RunOutput {
   baseFeePerGas?: string | null;
   gasUsed: string;
   hash: string;
+  network: string;
   number: number;
   timestamp: number;
   transactions: number;
@@ -25,8 +27,14 @@ export const SCHEMAS: Record<string, any> = {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "network": {
+          "enum": [
+            "mainnet",
+            "testnet"
+          ],
+          "type": "string"
+        },
         "number": {
-          "description": "Decimal block number, or omit for latest.",
           "type": "string"
         }
       },
@@ -49,6 +57,9 @@ export const SCHEMAS: Record<string, any> = {
         "hash": {
           "type": "string"
         },
+        "network": {
+          "type": "string"
+        },
         "number": {
           "minimum": 0,
           "type": "integer"
@@ -67,7 +78,8 @@ export const SCHEMAS: Record<string, any> = {
         "hash",
         "timestamp",
         "transactions",
-        "gasUsed"
+        "gasUsed",
+        "network"
       ],
       "title": "celo.block run output",
       "type": "object"

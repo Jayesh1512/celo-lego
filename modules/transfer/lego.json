@@ -1,0 +1,33 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.transfer",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo CELO Transfer",
+  "description": "Sends native CELO to an address, tagged for attribution. This is a write: it needs CELO_PRIVATE_KEY.",
+  "kind": "writer",
+  "command": ["node", "dist/main.js"],
+  "build": { "command": ["npm", "ci"], "then": ["npm", "run", "build"], "produces": "dist/" },
+  "ops": {
+  "run": {
+    "inputSchema": "./schemas/run.input.json",
+    "outputSchema": "./schemas/run.output.json",
+    "description": "Send CELO. Tagged with CELO_ATTRIBUTION_TAG when set.",
+    "idempotent": false,
+    "exampleInput": {
+      "to": "0x0000000000000000000000000000000000000000",
+      "amountCelo": "0.001"
+    }
+  }
+},
+  "kindConsumes": [],
+  "kindProduces": ["celo_transfer"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org", "network:https://forno.celo-sepolia.celo-testnet.org"],
+    "writes": ["fs:dist/**", "chain:transactions"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 60000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

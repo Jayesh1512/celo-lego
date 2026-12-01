@@ -1,0 +1,21 @@
+{
+  "name": "celo-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Registers an agent on the ERC-8004 Identity Registry (required for the hackathon) and reads an agent's on-chain identity.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.58.8",
+    "@celo/attribution-tags": "0.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

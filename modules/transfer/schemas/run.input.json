@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.transfer run input",
+  "type": "object",
+  "properties": {
+    "to": {
+      "type": "string"
+    },
+    "amountCelo": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    },
+    "feeCurrency": {
+      "type": "string",
+      "description": "Pay gas in a stablecoin via its fee adapter address."
+    }
+  },
+  "required": [
+    "to",
+    "amountCelo"
+  ],
+  "additionalProperties": false
+}

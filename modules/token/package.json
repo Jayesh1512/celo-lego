@@ -1,0 +1,21 @@
+{
+  "name": "celo-token",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reads an ERC-20 (name, symbol, decimals, balance) and sends transfers or approvals, tagged for attribution.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.58.8",
+    "@celo/attribution-tags": "0.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

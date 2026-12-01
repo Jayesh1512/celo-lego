@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.attribution verify input",
+  "type": "object",
+  "properties": {
+    "hash": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
+  "required": [
+    "hash"
+  ],
+  "additionalProperties": false
+}

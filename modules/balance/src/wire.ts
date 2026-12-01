@@ -8,12 +8,14 @@
 
 export interface RunInput {
   address: string;
+  network?: "mainnet" | "testnet";
 }
 
 export interface RunOutput {
   address: string;
   blockNumber: number;
   celo: string;
+  network: string;
   wei: string;
 }
 
@@ -24,7 +26,13 @@ export const SCHEMAS: Record<string, any> = {
       "additionalProperties": false,
       "properties": {
         "address": {
-          "description": "0x-prefixed 20-byte address.",
+          "type": "string"
+        },
+        "network": {
+          "enum": [
+            "mainnet",
+            "testnet"
+          ],
           "type": "string"
         }
       },
@@ -42,10 +50,12 @@ export const SCHEMAS: Record<string, any> = {
           "type": "string"
         },
         "blockNumber": {
-          "minimum": 0,
           "type": "integer"
         },
         "celo": {
+          "type": "string"
+        },
+        "network": {
           "type": "string"
         },
         "wei": {
@@ -56,7 +66,8 @@ export const SCHEMAS: Record<string, any> = {
         "address",
         "wei",
         "celo",
-        "blockNumber"
+        "blockNumber",
+        "network"
       ],
       "title": "celo.balance run output",
       "type": "object"

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.token run input",
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string",
+      "description": "Symbol like USDC, or a 0x address."
+    },
+    "address": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
+  "required": [
+    "token"
+  ],
+  "additionalProperties": false
+}

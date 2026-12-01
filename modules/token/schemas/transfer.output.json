@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.token transfer output",
+  "type": "object",
+  "properties": {
+    "hash": {
+      "type": "string"
+    },
+    "token": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "amountRaw": {
+      "type": "string"
+    },
+    "decimals": {
+      "type": "integer"
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    },
+    "attributionTag": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hash",
+    "token",
+    "to",
+    "amountRaw",
+    "network",
+    "explorerUrl",
+    "status"
+  ],
+  "additionalProperties": false
+}

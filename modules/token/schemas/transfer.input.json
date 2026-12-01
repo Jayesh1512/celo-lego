@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.token transfer input",
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string",
+      "description": "Symbol like USDC, or a 0x address."
+    },
+    "to": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ]
+    }
+  },
+  "required": [
+    "token",
+    "to",
+    "amount"
+  ],
+  "additionalProperties": false
+}

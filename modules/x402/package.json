@@ -1,0 +1,23 @@
+{
+  "name": "celo-x402",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Calls an x402-protected URL and pays for it automatically in stablecoins, using the hosted Celo facilitator.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.58.8",
+    "@x402/fetch": "2.32.0",
+    "@x402/evm": "2.32.0",
+    "@celo/attribution-tags": "0.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

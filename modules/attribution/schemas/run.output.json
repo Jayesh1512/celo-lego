@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.attribution run output",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "suffix": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "code",
+    "suffix",
+    "bytes"
+  ],
+  "additionalProperties": false
+}

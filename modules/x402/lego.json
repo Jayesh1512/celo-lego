@@ -1,0 +1,32 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.x402",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo x402 Payer",
+  "description": "Calls an x402-protected URL and pays for it automatically in stablecoins, using the hosted Celo facilitator.",
+  "kind": "writer",
+  "command": ["node", "dist/main.js"],
+  "build": { "command": ["npm", "ci"], "then": ["npm", "run", "build"], "produces": "dist/" },
+  "ops": {
+  "run": {
+    "inputSchema": "./schemas/run.input.json",
+    "outputSchema": "./schemas/run.output.json",
+    "description": "Fetch a URL, paying the quoted 402 price if one is returned. Needs CELO_PRIVATE_KEY.",
+    "idempotent": false,
+    "exampleInput": {
+      "url": "https://x402.celo.org/api/config"
+    }
+  }
+},
+  "kindConsumes": [],
+  "kindProduces": ["celo_x402"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org", "network:https://forno.celo-sepolia.celo-testnet.org", "network:https://api.x402.celo.org", "network:https://api.x402.sepolia.celo.org"],
+    "writes": ["fs:dist/**", "chain:transactions"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 60000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}
