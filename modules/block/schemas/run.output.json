@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.block run output",
+  "type": "object",
+  "required": [
+    "number",
+    "hash",
+    "timestamp",
+    "transactions",
+    "gasUsed"
+  ],
+  "properties": {
+    "number": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "hash": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "transactions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gasUsed": {
+      "type": "string"
+    },
+    "baseFeePerGas": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

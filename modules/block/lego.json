@@ -1,0 +1,34 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.block",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo Block Reader",
+  "description": "Reads a block from the Celo mainnet by number, or the latest one.",
+  "kind": "extractor",
+  "command": ["node", "dist/main.js"],
+  "build": {
+    "command": ["npm", "ci"],
+    "then": ["npm", "run", "build"],
+    "produces": "dist/"
+  },
+  "ops": {
+    "run": {
+      "inputSchema": "./schemas/run.input.json",
+      "outputSchema": "./schemas/run.output.json",
+      "description": "Fetch one Celo block. Omit `number` for the latest block.",
+      "idempotent": true,
+      "exampleInput": {"number": "latest"}
+    }
+  },
+  "kindConsumes": [],
+  "kindProduces": ["celo_block"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org"],
+    "writes": ["fs:dist/**"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 30000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

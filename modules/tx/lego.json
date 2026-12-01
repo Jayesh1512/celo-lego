@@ -1,0 +1,34 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.tx",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo Transaction Reader",
+  "description": "Reads one transaction and its receipt from the Celo mainnet by hash.",
+  "kind": "extractor",
+  "command": ["node", "dist/main.js"],
+  "build": {
+    "command": ["npm", "ci"],
+    "then": ["npm", "run", "build"],
+    "produces": "dist/"
+  },
+  "ops": {
+    "run": {
+      "inputSchema": "./schemas/run.input.json",
+      "outputSchema": "./schemas/run.output.json",
+      "description": "Fetch a transaction and its receipt by hash.",
+      "idempotent": true,
+      "exampleInput": {"hash": "0x5ed3b2059d3268ab8c90dfa07d4239ebf38516e7ecb4d8eb7681037c603027e7"}
+    }
+  },
+  "kindConsumes": [],
+  "kindProduces": ["celo_transaction"],
+  "effects": {
+    "reads": ["network:https://forno.celo.org"],
+    "writes": ["fs:dist/**"],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": { "timeoutMs": 30000, "maxInputBytes": 1048576, "maxOutputBytes": 1048576 },
+  "license": "MIT"
+}

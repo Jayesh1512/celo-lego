@@ -1,0 +1,21 @@
+{
+  "name": "celo-cli",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Command-line app that runs Celo lego modules over the stdio contract.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "celo": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "celo": "node dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

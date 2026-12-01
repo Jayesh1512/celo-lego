@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "celo.tx run output",
+  "type": "object",
+  "required": [
+    "hash",
+    "from",
+    "value",
+    "valueCelo",
+    "status"
+  ],
+  "properties": {
+    "hash": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "value": {
+      "type": "string"
+    },
+    "valueCelo": {
+      "type": "string"
+    },
+    "blockNumber": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "reverted",
+        "pending"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
