@@ -37,9 +37,18 @@ LIVE = os.environ.get("CELO_LIVE") == "1"
 
 
 def ensure_app_built() -> None:
-    """The compiled app is not committed; build it once per run if it is missing."""
+    """The compiled app is not committed; build it once per run if it is missing.
+
+    Building needs the app's dev dependencies. On a fresh clone they are absent, and
+    `npx tsc` would reach the network — which the framework's rules forbid in the
+    suite. So skip with an instruction instead of silently going online.
+    """
     if os.path.isfile(APP):
         return
+    if not os.path.isdir(os.path.join(APP_DIR, "node_modules")):
+        raise unittest.SkipTest(
+            "app is not built and its dependencies are not installed; "
+            "run: (cd app && npm ci && npm run build)")
     subprocess.run(["npx", "tsc"], cwd=APP_DIR, capture_output=True, timeout=300,
                    check=False)
 
