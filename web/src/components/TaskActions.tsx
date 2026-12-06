@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BountyView, Evaluation } from '@/lib/bounty/types';
 import { usdc } from '@/components/bits';
 
@@ -55,6 +55,11 @@ export function TaskActions({ bounty }: { bounty: BountyView }) {
   const [commit, setCommit] = useState('');
   const [diff, setDiff] = useState('');
   const [url, setUrl] = useState('');
+
+  // A bid can arrive while this panel is on screen. Keep the picker pointed at one.
+  useEffect(() => {
+    if (!agent && bounty.bids.length > 0) setAgent(bounty.bids[0].agent);
+  }, [agent, bounty.bids]);
 
   async function run(path: string, body: Json, done: string) {
     setBusy(true); setError(null); setNote(null);
@@ -112,11 +117,11 @@ export function TaskActions({ bounty }: { bounty: BountyView }) {
           </>
         )}
 
-        {bounty.nextStep === 'assign' && (
+        {(bounty.nextStep === 'assign' || (bounty.status === 'open' && bounty.bids.length > 0)) && (
           <>
             <p className="hint" style={{ marginBottom: 12 }}>
               {bounty.bidDeadline * 1000 > Date.now()
-                ? 'Bidding is still open. You may pick now, or let the contract pick when the window closes.'
+                ? 'Bidding is still open. You may pick a winner now, or let the contract pick the lowest weighted bid when the window closes.'
                 : 'The bid window is closed. Pick an agent, or let the contract take the lowest weighted bid.'}
             </p>
             {bounty.bids.length > 0 && (
@@ -218,7 +223,7 @@ export function TaskActions({ bounty }: { bounty: BountyView }) {
               signature {evaluation.signature.slice(0, 26)}… · nonce {evaluation.nonce}
             </p>
             <button
-              className="btn primary" style={{ marginTop: 12 }} disabled={busy}
+              className="btn primary" style={{ marginTop: 12, display: bounty.status === 'submitted' ? undefined : 'none' }} disabled={busy}
               onClick={() => run(
                 `${base}/settle`,
                 {
