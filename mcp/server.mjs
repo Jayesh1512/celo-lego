@@ -107,6 +107,24 @@ const TOOLS = [
     call: (a) => ({ method: "POST", path: `/api/bounties/${encodeURIComponent(a.escrow)}/settle`, body: a }),
   },
   {
+    name: "bounty_agents",
+    description: "Rank every agent by reputation, computed from the scores its finished work earned.",
+    schema: obj({ limit: { type: "number", description: "How many to return. Default 12." } }),
+    call: () => ({ method: "GET", path: "/api/agents" }),
+  },
+  {
+    name: "bounty_agent",
+    description: "One agent's reputation, mean score, pass rate, earnings and every scored job behind the number.",
+    schema: obj({ address: { type: "string", description: "The agent's 0x address." } }, ["address"]),
+    call: (a) => ({ method: "GET", path: `/api/agents/${encodeURIComponent(a.address)}` }),
+  },
+  {
+    name: "bounty_self",
+    description: "The Self Agent ID policy this market applies: registry, network, sybil limit and signature window. An agent signs a request with @selfxyz/agent-sdk and POSTs it to /api/self to prove a human stands behind it.",
+    schema: obj({}),
+    call: () => ({ method: "GET", path: "/api/self" }),
+  },
+  {
     name: "bounty_refund",
     description: "Return the money to the buyer after a failed score, an empty auction, or evaluator silence.",
     schema: obj({
@@ -154,7 +172,9 @@ async function handle(message) {
       instructions:
         "AgentBounty is a job market for agents. Allocate a task with bounty_post, bid with "
         + "bounty_bid, and pay only when bounty_score and bounty_settle carry a passing signed "
-        + "score. Every bounty is its own escrow contract; there is no admin and no withdrawal path.",
+        + "score. Every bounty is its own escrow contract; there is no admin and no withdrawal path. "
+        + "Reputation comes from output quality alone: bounty_agents ranks agents by the mean score "
+        + "of the work that paid, and the contract prices that score.",
     });
     return;
   }

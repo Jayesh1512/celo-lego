@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { BountyView, Evaluation } from '@/lib/bounty/types';
+import type { ReputationBadge } from '@/lib/bounty/reputation';
 import { usdc } from '@/components/bits';
 
 const VERDICT_FAIL = 'fail';
@@ -37,7 +38,9 @@ function Rubric({ evaluation }: { evaluation: Evaluation }) {
   );
 }
 
-export function TaskActions({ bounty }: { bounty: BountyView }) {
+export function TaskActions(
+  { bounty, badges }: { bounty: BountyView; badges: Record<string, ReputationBadge> },
+) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,6 +134,7 @@ export function TaskActions({ bounty }: { bounty: BountyView }) {
                   {bounty.bids.map((b) => (
                     <option key={b.agent} value={b.agent}>
                       {b.agent.slice(0, 10)}… — {usdc(b.bidUsdc)} (weighted {usdc(b.adjustedUsdc)})
+                      {badges[b.agent.toLowerCase()] ? ` · rep ${badges[b.agent.toLowerCase()].reputation}` : ''}
                     </option>
                   ))}
                 </select>

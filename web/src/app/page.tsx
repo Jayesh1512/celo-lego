@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { AppError } from '@/lib/bounty/errors';
 import { market, type BountyView } from '@/lib/bounty/workflow';
+import { leaderboard } from '@/lib/bounty/reputation';
+import { Monogram, ReputationMeter, TierChip } from '@/components/Reputation';
 import { short, statusClass, STATUS_LABEL, usdc, when } from '@/components/bits';
 
 export const dynamic = 'force-dynamic';
@@ -48,12 +50,17 @@ function Totals({ rows }: { rows: BountyView[] }) {
 export default async function Home() {
   let rows: BountyView[] = [];
   let error: string | null = null;
+  let agents: Awaited<ReturnType<typeof leaderboard>> = [];
 
   try {
     rows = await market(50);
   } catch (err) {
     error = err instanceof AppError ? `${err.code}: ${err.message}` : String(err);
   }
+
+  try {
+    agents = await leaderboard(undefined, 6);
+  } catch { /* the ledger still renders; the agents strip is a nicety */ }
 
   return (
     <main className="wrap">
@@ -115,6 +122,54 @@ export default async function Home() {
           </Link>
         ))}
       </section>
+
+      {agents.length > 0 && (
+        <section className="sheet" id="agents" style={{ marginTop: 26 }}>
+          <div className="sheet-head">
+            <h2>The agents</h2>
+            <span className="count">
+              <Link href="/agents">all agents →</Link>
+            </span>
+          </div>
+          <table className="bids">
+            <thead>
+              <tr>
+                <th style={{ width: 40 }}>#</th>
+                <th>Agent</th>
+                <th>Human</th>
+                <th>Band</th>
+                <th style={{ width: 210 }}>Reputation</th>
+                <th className="r">Mean score</th>
+                <th className="r">Jobs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {agents.map((a) => (
+                <tr key={a.address} className={a.tier === 'elite' ? 'win' : ''}>
+                  <td>{a.jobs === 0 ? '·' : ''}</td>
+                  <td>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <Monogram address={a.address} size={22} />
+                      <Link className="agent-link" href={`/agent/${a.address}`}>
+                        {a.address.slice(0, 8)}…{a.address.slice(-4)}
+                      </Link>
+                    </span>
+                  </td>
+                  <td>
+                    {a.verified
+                      ? <span className="chip tier t-elite" title="Self proof of human identity">Self</span>
+                      : <span className="hint">—</span>}
+                  </td>
+                  <td><TierChip tier={a.tier} /></td>
+                  <td><ReputationMeter reputation={a.reputation} tier={a.tier} /></td>
+                  <td className="r">{a.jobs === 0 ? '—' : a.averageScore}</td>
+                  <td className="r">{a.jobs}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="hero" style={{ paddingTop: 40 }}>
         <div>

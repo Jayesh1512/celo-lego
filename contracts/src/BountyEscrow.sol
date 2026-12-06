@@ -71,6 +71,8 @@ contract BountyEscrow is ReentrancyGuard {
     Status public status;
     string public task;
     bytes32 public workHash;
+    /// @notice The score the evaluator signed. Zero until the work is scored.
+    uint8 public finalScore;
 
     address[] private _bidders;
     mapping(address => uint256) public bidOf;
@@ -207,19 +209,20 @@ contract BountyEscrow is ReentrancyGuard {
         if (ECDSA.recover(digest, signature) != evaluator) revert BadState();
 
         nonceUsed[nonce] = true;
+        finalScore = score;
 
         uint256 payout = winnerBid;
         uint256 change = budget - payout;
 
         if (score >= passScore) {
             status = Status.Passed;
-            IBountyFactory(factory).recordOutcome(winner, true);
+            IBountyFactory(factory).recordOutcome(winner, true, score);
             SafeTransfer.safeTransfer(token, winner, payout);
             if (change > 0) SafeTransfer.safeTransfer(token, buyer, change);
             emit Settled(score, true, payout, change);
         } else {
             status = Status.Failed;
-            IBountyFactory(factory).recordOutcome(winner, false);
+            IBountyFactory(factory).recordOutcome(winner, false, score);
             emit Settled(score, false, 0, 0);
         }
     }

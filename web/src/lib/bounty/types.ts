@@ -31,6 +31,7 @@ export interface BountyView {
   status: BountyStatus;
   task: string;
   workHash: string;
+  finalScore: number;
   bidCount: number;
   bids: BidView[];
   bidOpen: boolean;
@@ -38,6 +39,47 @@ export interface BountyView {
   network: string;
   factory: string;
   explorerUrl: string;
+}
+
+export type Tier = 'elite' | 'trusted' | 'reliable' | 'new' | 'unproven';
+
+export interface AgentJob {
+  bountyId: number;
+  escrow: string;
+  task: string;
+  score: number;
+  passed: boolean;
+  paidUsdc: string;
+  parentBountyId: number;
+  settledAt: number;
+}
+
+export interface HumanProofView {
+  agentId: string;
+  humanNullifier: string;
+  agentCount: number;
+  proofExpiresAt: string | null;
+  verifiedAt: string;
+}
+
+export interface AgentProfile {
+  address: string;
+  reputation: number;
+  quality: number;
+  averageScore: number;
+  wins: number;
+  failures: number;
+  jobs: number;
+  passRate: number;
+  earnedUsdc: string;
+  spentUsdc: string;
+  tier: Tier;
+  bids: number;
+  helpers: number;
+  childrenBountyIds: number[];
+  history: AgentJob[];
+  /** Present when a Self proof of human identity has been recorded. */
+  humanProof: HumanProofView | null;
 }
 
 export interface RubricRowView {

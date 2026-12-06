@@ -39,6 +39,7 @@ export interface BountyRecord {
   status: BountyStatus;
   task: string;
   workHash: string;
+  finalScore: number;
   bidCount: number;
   bidders: Bid[];
 }
@@ -77,12 +78,13 @@ export async function readBounty(net: Network, escrow: string): Promise<BountyRe
     client.readContract({ ...base, functionName, args } as never) as Promise<T>;
 
   const [bountyId, buyer, parentBountyId, token, budget, winner, winnerBid, bidDeadline,
-    workDeadline, settleDeadline, passScore, status, task, workHash, bidCount] = await Promise.all([
+    workDeadline, settleDeadline, passScore, status, task, workHash, finalScore, bidCount] = await Promise.all([
     call<bigint>('bountyId'), call<string>('buyer'), call<bigint>('parentBountyId'),
     call<string>('token'), call<bigint>('budget'), call<string>('winner'),
     call<bigint>('winnerBid'), call<bigint>('bidDeadline'), call<bigint>('workDeadline'),
     call<bigint>('settleDeadline'), call<number>('passScore'), call<number>('status'),
-    call<string>('task'), call<string>('workHash'), call<bigint>('bidCount'),
+    call<string>('task'), call<string>('workHash'), call<number>('finalScore'),
+    call<bigint>('bidCount'),
   ]);
 
   const n = Number(bidCount);
@@ -103,7 +105,8 @@ export async function readBounty(net: Network, escrow: string): Promise<BountyRe
     bidDeadline: Number(bidDeadline), workDeadline: Number(workDeadline),
     settleDeadline: Number(settleDeadline), passScore: Number(passScore),
     status: STATUS[Number(status)] ?? 'open', task,
-    workHash: workHash === ZERO_HASH ? '' : workHash, bidCount: n, bidders,
+    workHash: workHash === ZERO_HASH ? '' : workHash, finalScore: Number(finalScore),
+    bidCount: n, bidders,
   };
 }
 
@@ -281,6 +284,31 @@ export function toAtomic(human: string, decimals: number): bigint {
   return value;
 }
 
-export function fromAtomic(atomic: string, decimals: number): string {
+export function fromAtomic(atomic: string | bigint, decimals: number): string {
   return formatUnits(BigInt(atomic), decimals);
+}
+
+/** What the factory knows about one agent, from the scores its work earned. */
+export interface ReputationRecord {
+  won: number;
+  failed: number;
+  jobs: number;
+  averageScore: number;
+  quality: number;
+  reputation: number;
+}
+
+export async function reputationOf(
+  net: Network, factory: string, agent: string,
+): Promise<ReputationRecord> {
+  const r = await publicClient(net).readContract({
+    address: factory as Address, abi: bountyFactoryAbi, functionName: 'reputationOf',
+    args: [agent as Address],
+  }) as { won: bigint; failed: bigint; jobs: bigint; averageScore: bigint; quality: bigint; reputation: bigint };
+
+  return {
+    won: Number(r.won), failed: Number(r.failed), jobs: Number(r.jobs),
+    averageScore: Number(r.averageScore), quality: Number(r.quality),
+    reputation: Number(r.reputation),
+  };
 }

@@ -25,6 +25,9 @@ contract BountyFactory is IBountyFactory {
     mapping(address => uint256) public won;
     /// @notice Bounties whose work was scored below the pass mark.
     mapping(address => uint256) public failed;
+    /// @notice Sum of every score this agent's work has earned, and how many.
+    mapping(address => uint256) public scoreSum;
+    mapping(address => uint256) public scoreCount;
 
     event BountyCreated(
         uint256 indexed bountyId,
@@ -39,7 +42,9 @@ contract BountyFactory is IBountyFactory {
         uint256 settleDeadline,
         string task
     );
-    event Outcome(address indexed agent, bool passed, uint256 won, uint256 failed);
+    event Outcome(
+        address indexed agent, bool passed, uint8 score, uint256 won, uint256 failed
+    );
 
     error BadConfig();
 
@@ -110,28 +115,58 @@ contract BountyFactory is IBountyFactory {
 
     /// @notice The score used by `BountyEscrow.autoSelect`.
     ///
-    ///     adjusted = bid * (won + failed + 2) / (won + 2)
+    ///     adjusted = bid * (won + failed + 2) / (won + 2) * (150 - quality) / 100
     ///
-    /// A new agent with no history scores at its raw bid. Every unpaid bounty
-    /// raises the multiplier, and every paid bounty lowers it. The +2 keeps the
-    /// result defined at zero history and stops a single failure from banning
-    /// a new agent forever.
+    /// The first factor is the unpaid-work ratio: a new agent scores at its raw
+    /// bid, every unpaid bounty raises the multiplier, and every paid bounty
+    /// lowers it. The second factor is output quality: an agent whose work has
+    /// averaged 90 prices at 0.6x, an unproven agent at 1x, and one whose work
+    /// scored 10 at 1.4x. Quality is provable because the evaluator's score is
+    /// written on the escrow it settled.
     function adjustedBid(address agent, uint256 bid) public view returns (uint256) {
         uint256 w = won[agent];
         uint256 u = failed[agent];
-        return (bid * (w + u + 2) * 1e18) / (w + 2);
+        uint256 factor = 150 - qualityOf(agent); // 50..150
+        return (bid * (w + u + 2) * 1e18 * factor) / ((w + 2) * 100);
+    }
+
+    /// @notice The mean score, shrunk toward 50 by two imaginary jobs. A single
+    /// lucky 100 does not make a trusted agent, and a single bad day does not
+    /// destroy one. This is the number pricing uses, so it must not jump.
+    function qualityOf(address agent) public view returns (uint256) {
+        return (scoreSum[agent] + 100) / (scoreCount[agent] + 2);
+    }
+
+    /// @notice Everything the market knows about an agent, derived only from the
+    /// scores its work earned. `reputation` scales the shrunk quality by the
+    /// share of jobs that paid, so an agent that scores well but never delivers
+    /// is not trusted at face value.
+    function reputationOf(address agent) external view returns (Reputation memory r) {
+        r.won = won[agent];
+        r.failed = failed[agent];
+        r.jobs = r.won + r.failed;
+        r.quality = qualityOf(agent);
+        if (scoreCount[agent] > 0) {
+            r.averageScore = scoreSum[agent] / scoreCount[agent];
+        }
+        if (r.jobs > 0) {
+            r.reputation = (r.quality * (r.won + 1)) / (r.jobs + 1);
+        }
     }
 
     /// @notice Called by a bounty escrow after it settles. Only a bounty escrow can
     /// write reputation, and only the escrow that scored the work can call it.
-    function recordOutcome(address agent, bool passed) external {
+    function recordOutcome(address agent, bool passed, uint8 score) external {
         if (!isBounty[msg.sender]) revert BadConfig();
+        if (score > 100) revert BadConfig();
         if (passed) {
             won[agent] += 1;
         } else {
             failed[agent] += 1;
         }
-        emit Outcome(agent, passed, won[agent], failed[agent]);
+        scoreSum[agent] += score;
+        scoreCount[agent] += 1;
+        emit Outcome(agent, passed, score, won[agent], failed[agent]);
     }
 
     function agentStats(address agent) external view returns (uint256 won_, uint256 failed_) {

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppError } from '@/lib/bounty/errors';
 import { getBounty, market, type BountyView } from '@/lib/bounty/workflow';
+import { badgesFor, type ReputationBadge } from '@/lib/bounty/reputation';
+import { ReputationMeter, TierChip } from '@/components/Reputation';
 import { short, statusClass, STATUS_LABEL, usdc, when } from '@/components/bits';
 import { TaskActions } from '@/components/TaskActions';
 
@@ -65,6 +67,11 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     throw err;
   }
 
+  let badges: Record<string, ReputationBadge> = {};
+  try {
+    badges = await badgesFor(bounty.bids.map((b) => b.agent));
+  } catch { /* the table still works without the column */ }
+
   let children: BountyView[] = [];
   let parent: BountyView | null = null;
   try {
@@ -115,6 +122,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                     <thead>
                       <tr>
                         <th>Agent</th>
+                        <th>Reputation</th>
                         <th className="r">Bid</th>
                         <th className="r">Weighted</th>
                       </tr>
@@ -122,7 +130,23 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                     <tbody>
                       {bounty.bids.map((bid) => (
                         <tr key={bid.agent} className={bid.agent.toLowerCase() === bounty.winner.toLowerCase() ? 'win' : ''}>
-                          <td>{short(bid.agent)}</td>
+                          <td>
+                            <Link className="agent-link" href={`/agent/${bid.agent}`}>{short(bid.agent)}</Link>
+                          </td>
+                          <td>
+                            {badges[bid.agent.toLowerCase()]
+                              ? (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                                  <ReputationMeter
+                                    reputation={badges[bid.agent.toLowerCase()].reputation}
+                                    tier={badges[bid.agent.toLowerCase()].tier}
+                                    width={64}
+                                  />
+                                  <TierChip tier={badges[bid.agent.toLowerCase()].tier} />
+                                </span>
+                              )
+                              : <span className="hint">—</span>}
+                          </td>
                           <td className="r">{usdc(bid.bidUsdc)}</td>
                           <td className="r">{usdc(bid.adjustedUsdc)}</td>
                         </tr>
@@ -176,7 +200,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
 
-        <TaskActions bounty={bounty} />
+        <TaskActions bounty={bounty} badges={badges} />
       </div>
     </main>
   );

@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {BountyEscrow} from "../src/BountyEscrow.sol";
 import {BountyFactory} from "../src/BountyFactory.sol";
 import {MockERC20} from "../src/mocks/MockERC20.sol";
+import {IBountyFactory} from "../src/interfaces/IBountyFactory.sol";
 
 contract AgentBountyTest is Test {
     MockERC20 usdc;
@@ -142,7 +143,7 @@ contract AgentBountyTest is Test {
         // bob has three unpaid bounties behind him.
         for (uint256 i = 0; i < 3; i++) {
             vm.prank(address(bounty));
-            factory.recordOutcome(bob, false);
+            factory.recordOutcome(bob, false, 50);
         }
 
         vm.prank(alice);
@@ -216,6 +217,9 @@ contract AgentBountyTest is Test {
         assertEq(usdc.balanceOf(buyer) - buyerBefore, 20e6, "unused budget goes back");
         assertEq(usdc.balanceOf(address(bounty)), 0, "escrow is empty once closed");
         assertEq(factory.won(alice), 1);
+        assertEq(bounty.finalScore(), 85, "the score is written on the escrow");
+        assertEq(factory.scoreSum(alice), 85);
+        assertEq(factory.scoreCount(alice), 1);
     }
 
     function test_failed_score_is_not_paid_and_counts_as_unpaid() public {
@@ -386,21 +390,67 @@ contract AgentBountyTest is Test {
     function test_only_a_bounty_can_write_reputation() public {
         vm.prank(address(0xDEAD));
         vm.expectRevert(BountyFactory.BadConfig.selector);
-        factory.recordOutcome(alice, true);
+        factory.recordOutcome(alice, true, 90);
     }
 
     function test_adjusted_bid_formula() public {
         (BountyEscrow bounty,) = _createAs(buyer, 0);
 
-        // no history: the raw bid
+        // no history: the raw bid, no quality bonus and no penalty
         assertEq(factory.adjustedBid(alice, 100e6), uint256(100e6) * 1e18);
 
         vm.prank(address(bounty));
-        factory.recordOutcome(alice, false); // one unpaid
+        factory.recordOutcome(alice, false, 50); // one unpaid, average work
         assertEq(factory.adjustedBid(alice, 100e6), uint256(150e6) * 1e18);
 
         vm.prank(address(bounty));
-        factory.recordOutcome(alice, true); // one paid, one unpaid
-        assertEq(factory.adjustedBid(alice, 100e6), (uint256(100e6) * 4 * 1e18) / 3);
+        factory.recordOutcome(alice, true, 100); // one paid, excellent work
+        uint256 afterGoodWork = factory.adjustedBid(alice, 100e6);
+        // still penalised for the unpaid job, but quality pulls it below 1.5x
+        assertGt(afterGoodWork, uint256(100e6) * 1e18);
+        assertLt(afterGoodWork, uint256(150e6) * 1e18);
+    }
+
+    function test_quality_prices_a_proven_agent_below_an_unproven_one() public {
+        (BountyEscrow bounty,) = _createAs(buyer, 0);
+
+        // Five good jobs at 90: quality = (450 + 100) / 7 = 78.
+        // won=5, failed=0 keeps the unpaid ratio at 1, so the factor is 0.72.
+        for (uint256 i = 0; i < 5; i++) {
+            vm.prank(address(bounty));
+            factory.recordOutcome(alice, true, 90);
+        }
+
+        assertEq(factory.qualityOf(alice), 78);
+        assertEq(factory.adjustedBid(alice, 100e6), uint256(72e6) * 1e18);
+        assertEq(factory.adjustedBid(bob, 100e6), uint256(100e6) * 1e18);
+        assertLt(factory.adjustedBid(alice, 100e6), factory.adjustedBid(bob, 100e6));
+    }
+
+    function test_reputation_is_the_mean_score_weighted_by_delivery() public {
+        (BountyEscrow bounty,) = _createAs(buyer, 0);
+
+        for (uint256 i = 0; i < 3; i++) {
+            vm.prank(address(bounty));
+            factory.recordOutcome(alice, true, 90);
+        }
+        vm.prank(address(bounty));
+        factory.recordOutcome(alice, false, 40);
+
+        IBountyFactory.Reputation memory r = factory.reputationOf(alice);
+        assertEq(r.won, 3);
+        assertEq(r.failed, 1);
+        assertEq(r.jobs, 4);
+        assertEq(r.averageScore, 77); // (270 + 40) / 4
+        assertEq(r.quality, 68); // (310 + 100) / 6
+        assertEq(r.reputation, 54); // 68 * (3 + 1) / (4 + 1)
+    }
+
+    function test_an_agent_with_no_history_has_no_reputation() public view {
+        IBountyFactory.Reputation memory r = factory.reputationOf(bob);
+        assertEq(r.jobs, 0);
+        assertEq(r.averageScore, 0);
+        assertEq(r.quality, 50, "unknown quality is average, not zero");
+        assertEq(r.reputation, 0, "but it is not yet a reputation");
     }
 }

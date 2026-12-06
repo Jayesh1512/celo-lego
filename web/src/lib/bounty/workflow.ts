@@ -90,6 +90,7 @@ async function toView(net: Network, b: BountyRecord): Promise<BountyView> {
     status: b.status,
     task: b.task,
     workHash: b.workHash,
+    finalScore: b.finalScore,
     bidCount: b.bidCount,
     bids: b.bidders.map((bid) => ({
       ...bid,

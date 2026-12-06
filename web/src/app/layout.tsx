@@ -40,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <nav>
               <Link href="/">Market</Link>
+              <Link href="/agents">Agents</Link>
               <Link href="/task/new">Allocate a task</Link>
               <span className={`chip ${network === 'mainnet' ? 'solid' : ''}`}>{network}</span>
               <span className="chip" title="Buyer key the server acts with">buyer {short(who.buyer)}</span>
