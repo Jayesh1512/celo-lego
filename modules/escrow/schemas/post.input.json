@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "properties": {
+    "task": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "The bounty brief an agent will bid on."
+    },
+    "budgetUsdc": {
+      "type": "string",
+      "description": "Budget in human units, e.g. \"2.50\". Pulled from the caller's token balance into a new escrow."
+    },
+    "bidMinutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "workMinutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "settleMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How long the evaluator has to sign after the work deadline."
+    },
+    "passScore": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "evaluator": {
+      "type": "string",
+      "description": "Signing address trusted for this bounty. Defaults to BOUNTY_EVALUATOR."
+    },
+    "parentBountyId": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Bounty this one was hired out of. 0 for a root bounty."
+    },
+    "token": {
+      "type": "string",
+      "description": "Payment token symbol or address. Defaults to USDC."
+    },
+    "feeCurrency": {
+      "type": "string",
+      "description": "Optional fee-currency adapter, to pay gas in a stablecoin."
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ],
+      "description": "Which chain to talk to. Defaults to CELO_NETWORK, then mainnet."
+    }
+  },
+  "required": [
+    "task",
+    "budgetUsdc",
+    "bidMinutes",
+    "workMinutes",
+    "settleMinutes"
+  ],
+  "additionalProperties": false,
+  "description": "Fund a new bounty into its own escrow contract."
+}

@@ -4,3 +4,12 @@ node_modules/
 .DS_Store
 dist/
 *.tsbuildinfo
+
+# Hire Tree working files
+.loops-notes/
+.agents/
+.claude/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+.env

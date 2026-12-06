@@ -1,0 +1,21 @@
+{
+  "name": "celo-evaluator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scores a job submission against its brief and signs the result for the escrow.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.58.8",
+    "@celo/attribution-tags": "0.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

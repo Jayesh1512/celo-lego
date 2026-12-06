@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "properties": {
+    "escrow": {
+      "type": "string"
+    },
+    "score": {
+      "type": "integer"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "frontier": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    },
+    "attributionTag": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "escrow",
+    "score",
+    "passed",
+    "hash",
+    "attributionTag"
+  ]
+}

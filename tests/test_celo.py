@@ -36,11 +36,16 @@ MODULE_DIRS = {
     "celo.network": "network", "celo.gas": "gas",
     "celo.attribution": "attribution", "celo.transfer": "transfer",
     "celo.token": "token", "celo.agent": "agent", "celo.x402": "x402",
+    "celo.escrow": "escrow",
 }
+
+# Modules that never touch a chain. They are held to the contract and to their
+# schemas, but not to "declares the RPC it reads", because they read none.
+OFFLINE_MODULES = {"celo.evaluator": "evaluator"}
 
 # Modules that send transactions. Any test that executes these must run WITHOUT a
 # key in the environment, or it would spend real money.
-WRITE_MODULES = {"transfer", "token", "agent", "x402"}
+WRITE_MODULES = {"transfer", "token", "agent", "x402", "escrow"}
 
 LIVE = os.environ.get("CELO_LIVE") == "1"
 
@@ -84,7 +89,7 @@ class ModuleArtifacts(unittest.TestCase):
             if os.path.isfile(manifest_path):
                 with open(manifest_path) as f:
                     found[json.load(f)["id"]] = name
-        self.assertEqual(set(found), set(MODULE_DIRS))
+        self.assertEqual(set(found), set(MODULE_DIRS) | set(OFFLINE_MODULES))
 
     def test_each_module_declares_the_chain_it_reads(self):
         for mid, name in MODULE_DIRS.items():
@@ -98,7 +103,7 @@ class ModuleArtifacts(unittest.TestCase):
 
     def test_generated_types_match_the_schemas(self):
         """A stale wire.ts types fields the schema no longer has."""
-        for mid, name in MODULE_DIRS.items():
+        for mid, name in {**MODULE_DIRS, **OFFLINE_MODULES}.items():
             proc = subprocess.run(
                 [sys.executable, TYPES_TOOL, os.path.join(MODULES, name),
                  "--lang", "ts", "--check"],
@@ -233,7 +238,7 @@ class LiveChain(unittest.TestCase):
         # key is stripped here — deliberately, not incidentally.
         safe_env = {k: v for k, v in os.environ.items()
                     if k not in ("CELO_PRIVATE_KEY", "AGENT_PRIVATE_KEY")}
-        for mid, name in MODULE_DIRS.items():
+        for mid, name in {**MODULE_DIRS, **OFFLINE_MODULES}.items():
             proc = subprocess.run(
                 [sys.executable, CONFORM_TOOL, os.path.join(MODULES, name),
                  "--examples", "--json"],

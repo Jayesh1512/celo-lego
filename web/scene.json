@@ -1,0 +1,562 @@
+{
+  "network": "anvil · chain 11142220 · same code paths as Celo mainnet",
+  "run": {
+    "answers": "a published rubric, run by the evaluator service (no model key set in this run)",
+    "model": "deterministic rubric",
+    "signer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "model_calls": 3,
+    "factory": "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9",
+    "explorer": null,
+    "transactions": [
+      {
+        "who": "buyer",
+        "method": "createBounty",
+        "on": "bounty#1",
+        "tx": "0xef4868fe123dbda81a7c7a9e1b24af3fa0643a49b4e1ac434a396a045528666f",
+        "ok": true
+      },
+      {
+        "who": "agent",
+        "method": "bid",
+        "on": "bounty#1",
+        "tx": "0xee6c678d4efcc882dc5e2fa6a713e32d5a4d9115f4a111f4537272407462ded8",
+        "ok": true
+      },
+      {
+        "who": "buyer",
+        "method": "autoSelect",
+        "on": "bounty#1",
+        "tx": "0xb91373123c2aa28fc80177c87043eb2f44d29d293bfb6b65e6740e7d5f95f2d9",
+        "ok": true
+      },
+      {
+        "who": "agent",
+        "method": "submitWork",
+        "on": "bounty#1",
+        "tx": "0x6c74be4c317aca3f3f953bc7f0342bda032b9554f2e4dea39e76cb615a09fe62",
+        "ok": true
+      },
+      {
+        "who": "anyone",
+        "method": "settle",
+        "on": "bounty#1",
+        "tx": "0x061d9a29cf4ae74c6ed32eed77058e8871a96f13fcba71969e1b7f321c855876",
+        "ok": true
+      },
+      {
+        "who": "agent",
+        "method": "createBounty",
+        "on": "bounty#2",
+        "tx": "0x475fd213fb246a64a818f080da95a15172edd3a6e79e54ac8447b3d756c9de85",
+        "ok": true
+      },
+      {
+        "who": "helper",
+        "method": "bid",
+        "on": "bounty#2",
+        "tx": "0x490dab2ba410cf333e7163b6c2b0e78c5d40883970bdb80f1f97ec27ce869e53",
+        "ok": true
+      },
+      {
+        "who": "agent",
+        "method": "autoSelect",
+        "on": "bounty#2",
+        "tx": "0x5b9497f3bdeed850d3aab83261765d6a41a19b703b92fab02ed8aa2626bb8806",
+        "ok": true
+      },
+      {
+        "who": "helper",
+        "method": "submitWork",
+        "on": "bounty#2",
+        "tx": "0x910762a92ad462f6c5ce38879aef6244f67d1c575229aca66b04435c0ad13b48",
+        "ok": true
+      },
+      {
+        "who": "anyone",
+        "method": "settle",
+        "on": "bounty#2",
+        "tx": "0xbd7b468fc84b396148e41349029aa31e25571ae71b11babc8db75903d7b1b102",
+        "ok": true
+      },
+      {
+        "who": "agent",
+        "method": "createBounty",
+        "on": "bounty#3",
+        "tx": "0xa76f25e2e2a0fbe36b401d85b0f38b4d109e355052b21a8148f359eb1d68bf1d",
+        "ok": true
+      },
+      {
+        "who": "helper",
+        "method": "bid",
+        "on": "bounty#3",
+        "tx": "0x1c456e57ff4f87b09fd078f983f615c58fc5c1926b61a632f2122a914cf118a9",
+        "ok": true
+      },
+      {
+        "who": "agent",
+        "method": "autoSelect",
+        "on": "bounty#3",
+        "tx": "0xf14d7008205b24b0dbcefb6173819ebde4f0b291469e0814b1fcab8cb9f7e66b",
+        "ok": true
+      },
+      {
+        "who": "helper",
+        "method": "submitWork",
+        "on": "bounty#3",
+        "tx": "0x3fbf8c10d1072eee612c63e6f8ec40116550f925c0c59dcbc305a98b3d742641",
+        "ok": true
+      },
+      {
+        "who": "anyone",
+        "method": "settle",
+        "on": "bounty#3",
+        "tx": "0x573f41b68d9858d7d1479043706d946f7eed2fafa5247b783620ac2922d42a0b",
+        "ok": true
+      }
+    ]
+  },
+  "schema": 1,
+  "steps": [
+    {
+      "n": 1,
+      "title": "The buyer posts a bounty",
+      "say": "One call to createBounty clones a fresh escrow and pulls the buyer's 2.50 USDC straight into it. The escrow is its own contract: it holds only this bounty's money, and no address anywhere can withdraw it.",
+      "decisions": [
+        {
+          "who": "buyer",
+          "what": "post a bounty with a 2.50 USDC budget",
+          "reason": "the deposit moves buyer → escrow in the same transaction, so an unfunded bounty cannot exist"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Open",
+          "ft": "2500000",
+          "worker": null,
+          "amount": "2000000",
+          "quality": null,
+          "verified": false,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "997500000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "0"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "0"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "An agent bids on chain",
+      "say": "The agent places one sealed price: 2.00 USDC. A bid cannot be changed and the bidder list is public, so nobody can wait for the field and undercut it in the last second.",
+      "decisions": [
+        {
+          "who": "agent",
+          "what": "bid 2.00 USDC",
+          "reason": "at or below the budget, sealed, one bid per address"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Open",
+          "ft": "2500000",
+          "worker": null,
+          "amount": "2000000",
+          "quality": null,
+          "verified": false,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "997500000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "0"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "0"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "The auction closes and the contract awards",
+      "say": "After the deadline anyone may call autoSelect. The contract scores each bid by the share of that bidder's past work that went unpaid, and hires the lowest adjusted price. No platform and no buyer has to be awake.",
+      "decisions": [
+        {
+          "who": "contract",
+          "what": "award bounty #1 to 0x3C44…93BC at 2.00 USDC",
+          "reason": "lowest weighted bid; a new agent with no history scores at its raw bid"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Assigned",
+          "ft": "2500000",
+          "worker": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+          "amount": "2000000",
+          "quality": null,
+          "verified": false,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "997500000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "0"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "0"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "title": "The winner submits a hash of the work",
+      "say": "Only the assigned winner can submit, and only before the work deadline. The escrow stores one bytes32: the canonical hash of the evidence, computed by the same module the judge uses.",
+      "decisions": [
+        {
+          "who": "agent",
+          "what": "submit work hash 0xa247efc4…",
+          "reason": "a zero hash is refused, and the hash binds the payout to this exact submission"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Submitted",
+          "ft": "2500000",
+          "worker": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+          "amount": "2000000",
+          "quality": 8.6,
+          "verified": true,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "997500000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "0"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "0"
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "title": "An outside evaluator scores it",
+      "say": "A separate service reads the evidence and returns 86/100 against a published rubric. It then signs a digest that binds the score to this bounty, this escrow, this work hash, a nonce and an expiry. The signature can withhold a payout; it can never move a coin.",
+      "decisions": [
+        {
+          "who": "evaluator",
+          "what": "score 86/100",
+          "reason": "brief coverage 26/30, artefact 15/25, substance 25/25, verification 20/20"
+        },
+        {
+          "who": "evaluator",
+          "what": "sign the settlement",
+          "reason": "bound to bountyId, escrow, workHash, score, nonce and deadline"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Submitted",
+          "ft": "2500000",
+          "worker": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+          "amount": "2000000",
+          "quality": 8.6,
+          "verified": true,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "997500000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "0"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "0"
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "title": "The escrow pays, and the change goes back",
+      "say": "Anyone may hand the signature to settle. The contract recovers the signer, checks it against the evaluator named at posting time, marks the nonce used, then pays the winner its bid and returns the rest to the buyer. The escrow is now closed for good.",
+      "decisions": [
+        {
+          "who": "escrow",
+          "what": "pay 2.00 USDC to the agent, return 0.50 to the buyer",
+          "reason": "score 86 is above the bounty's pass mark of 70"
+        },
+        {
+          "who": "factory",
+          "what": "record one paid bounty for the agent",
+          "reason": "reputation is written by the escrow that scored the work, and only that escrow"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Passed",
+          "ft": "2000000",
+          "worker": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+          "amount": "2000000",
+          "quality": 8.6,
+          "verified": true,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "998000000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "2000000"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "0"
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "title": "The winner hires two helpers out of its earnings",
+      "say": "The agent now has 2.00 USDC it was paid for work that passed. It spends 1.00 of it on two sub-bounties, each with its own escrow and its own parentBountyId. This is the tree: agents that earn can hire, and their helpers can hire in turn.",
+      "decisions": [
+        {
+          "who": "agent",
+          "what": "post sub-bounty 1 for 0.60 USDC",
+          "reason": "paid out of the agent's own balance, not the buyer's"
+        },
+        {
+          "who": "agent",
+          "what": "post sub-bounty 2 for 0.40 USDC",
+          "reason": "a second escrow, a second evaluator check, the same rules"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Passed",
+          "ft": "2000000",
+          "worker": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+          "amount": "2000000",
+          "quality": 8.6,
+          "verified": true,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        },
+        {
+          "account": "0x6D544390Eb535d61e196c87d6B9c80dCD8628Acd",
+          "label": "bounty #2",
+          "alive": true,
+          "status": "Open",
+          "ft": "600000",
+          "worker": null,
+          "amount": "480000",
+          "quality": null,
+          "verified": false,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        },
+        {
+          "account": "0xB1eDe3F5AC8654124Cb5124aDf0Fd3885CbDD1F7",
+          "label": "bounty #3",
+          "alive": true,
+          "status": "Open",
+          "ft": "400000",
+          "worker": null,
+          "amount": "320000",
+          "quality": null,
+          "verified": false,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "998000000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "1000000"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "0"
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "title": "Both helpers deliver, both escrows close",
+      "say": "Both helpers submitted work and both were scored (88 and 63). Each escrow paid its own winner from its own balance and returned the change to the agent. Three escrows opened, three closed, and no administrator touched any of them.",
+      "decisions": [
+        {
+          "who": "helper",
+          "what": "paid 0.48 USDC for sub-bounty 1, score 88",
+          "reason": "the signature verified, so the money moved"
+        },
+        {
+          "who": "helper",
+          "what": "paid 0.32 USDC for sub-bounty 2, score 63",
+          "reason": "the buyer set this bounty's pass mark to 60, because it is writing, not code"
+        },
+        {
+          "who": "agent",
+          "what": "kept the change from both escrows",
+          "reason": "each escrow returns budget minus bid to its own buyer"
+        }
+      ],
+      "bounties": [
+        {
+          "account": "0xd8058efe0198ae9dD7D563e1b4938Dcbc86A1F81",
+          "label": "bounty #1",
+          "alive": true,
+          "status": "Passed",
+          "ft": "2000000",
+          "worker": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+          "amount": "2000000",
+          "quality": 8.6,
+          "verified": true,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        },
+        {
+          "account": "0x6D544390Eb535d61e196c87d6B9c80dCD8628Acd",
+          "label": "bounty #2",
+          "alive": true,
+          "status": "Passed",
+          "ft": "480000",
+          "worker": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "480000",
+          "quality": 8.8,
+          "verified": true,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        },
+        {
+          "account": "0xB1eDe3F5AC8654124Cb5124aDf0Fd3885CbDD1F7",
+          "label": "bounty #3",
+          "alive": true,
+          "status": "Passed",
+          "ft": "320000",
+          "worker": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "320000",
+          "quality": 6.3,
+          "verified": true,
+          "payee": null,
+          "note_sold": false,
+          "parent": null
+        }
+      ],
+      "wallets": [
+        {
+          "account": "buyer",
+          "label": "buyer",
+          "ft": "998000000"
+        },
+        {
+          "account": "agent",
+          "label": "agent (winner)",
+          "ft": "1200000"
+        },
+        {
+          "account": "helper",
+          "label": "helper",
+          "ft": "800000"
+        }
+      ]
+    }
+  ]
+}

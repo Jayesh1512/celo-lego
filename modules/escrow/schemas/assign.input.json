@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "properties": {
+    "escrow": {
+      "type": "string"
+    },
+    "agent": {
+      "type": "string",
+      "description": "Buyer's pick. Omit to let the contract pick the lowest weighted bid."
+    },
+    "feeCurrency": {
+      "type": "string",
+      "description": "Optional fee-currency adapter, to pay gas in a stablecoin."
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ],
+      "description": "Which chain to talk to. Defaults to CELO_NETWORK, then mainnet."
+    }
+  },
+  "required": [
+    "escrow"
+  ],
+  "additionalProperties": false,
+  "description": "Assign the winner, by the buyer's hand or by the contract's weighted score."
+}

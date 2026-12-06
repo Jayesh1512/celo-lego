@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "properties": {
+    "escrow": {
+      "type": "string"
+    },
+    "agent": {
+      "type": "string"
+    },
+    "amountAtomic": {
+      "type": "string"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    },
+    "attributionTag": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "escrow",
+    "agent",
+    "amountAtomic",
+    "hash",
+    "attributionTag"
+  ]
+}

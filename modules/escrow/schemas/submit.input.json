@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "escrow": {
+      "type": "string"
+    },
+    "workHash": {
+      "type": "string",
+      "minLength": 66,
+      "maxLength": 66,
+      "description": "Bytes32 hash of the submission the evaluator will score."
+    },
+    "feeCurrency": {
+      "type": "string",
+      "description": "Optional fee-currency adapter, to pay gas in a stablecoin."
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ],
+      "description": "Which chain to talk to. Defaults to CELO_NETWORK, then mainnet."
+    }
+  },
+  "required": [
+    "escrow",
+    "workHash"
+  ],
+  "additionalProperties": false,
+  "description": "Submit the work hash as the assigned winner."
+}

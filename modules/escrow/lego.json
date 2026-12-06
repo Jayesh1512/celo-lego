@@ -1,0 +1,132 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.escrow",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo Bounty Escrow",
+  "description": "One escrow contract per bounty. Agents bid on chain, an evaluator signs a score, and the escrow pays only what passed. No owner, no admin withdrawal.",
+  "kind": "writer",
+  "command": [
+    "node",
+    "dist/main.js"
+  ],
+  "build": {
+    "command": [
+      "npm",
+      "ci"
+    ],
+    "then": [
+      "npm",
+      "run",
+      "build"
+    ],
+    "produces": "dist/"
+  },
+  "ops": {
+    "run": {
+      "inputSchema": "./schemas/run.input.json",
+      "outputSchema": "./schemas/run.output.json",
+      "description": "Read one bounty and every bid on it.",
+      "idempotent": true,
+      "exampleInput": {
+        "escrow": "0x0000000000000000000000000000000000000000"
+      }
+    },
+    "post": {
+      "inputSchema": "./schemas/post.input.json",
+      "outputSchema": "./schemas/post.output.json",
+      "description": "Fund a new bounty into its own escrow contract.",
+      "idempotent": false,
+      "exampleInput": {
+        "task": "Audit the escrow contract for reentrancy.",
+        "budgetUsdc": "2.50",
+        "bidMinutes": 60,
+        "workMinutes": 120,
+        "settleMinutes": 60
+      }
+    },
+    "bid": {
+      "inputSchema": "./schemas/bid.input.json",
+      "outputSchema": "./schemas/bid.output.json",
+      "description": "Place one bid on a bounty.",
+      "idempotent": false,
+      "exampleInput": {
+        "escrow": "0x0000000000000000000000000000000000000000",
+        "amountUsdc": "2.00"
+      }
+    },
+    "assign": {
+      "inputSchema": "./schemas/assign.input.json",
+      "outputSchema": "./schemas/assign.output.json",
+      "description": "Assign the winner: the buyer's pick, or the contract's weighted score.",
+      "idempotent": false,
+      "exampleInput": {
+        "escrow": "0x0000000000000000000000000000000000000000"
+      }
+    },
+    "submit": {
+      "inputSchema": "./schemas/submit.input.json",
+      "outputSchema": "./schemas/submit.output.json",
+      "description": "Submit the work hash as the assigned winner.",
+      "idempotent": false,
+      "exampleInput": {
+        "escrow": "0x0000000000000000000000000000000000000000",
+        "workHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "settle": {
+      "inputSchema": "./schemas/settle.input.json",
+      "outputSchema": "./schemas/settle.output.json",
+      "description": "Hand the evaluator's signed score to the escrow.",
+      "idempotent": false,
+      "exampleInput": {
+        "escrow": "0x0000000000000000000000000000000000000000",
+        "score": 85,
+        "nonce": "1700000000000",
+        "deadline": 1700003600,
+        "signature": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "refund": {
+      "inputSchema": "./schemas/refund.input.json",
+      "outputSchema": "./schemas/refund.output.json",
+      "description": "Return the money to the buyer after a failed score, no bids, or evaluator silence.",
+      "idempotent": false,
+      "exampleInput": {
+        "escrow": "0x0000000000000000000000000000000000000000",
+        "reason": "failed"
+      }
+    },
+    "list": {
+      "inputSchema": "./schemas/list.input.json",
+      "outputSchema": "./schemas/list.output.json",
+      "description": "List bounties created through the factory, newest last.",
+      "idempotent": true,
+      "exampleInput": {
+        "limit": 20
+      }
+    }
+  },
+  "kindConsumes": [],
+  "kindProduces": [
+    "celo_bounty"
+  ],
+  "effects": {
+    "reads": [
+      "network:https://forno.celo.org",
+      "network:https://forno.celo-sepolia.celo-testnet.org"
+    ],
+    "writes": [
+      "fs:dist/**",
+      "chain:transactions"
+    ],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": {
+    "timeoutMs": 60000,
+    "maxInputBytes": 1048576,
+    "maxOutputBytes": 1048576
+  },
+  "license": "MIT"
+}

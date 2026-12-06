@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "properties": {
+    "bountyId": {
+      "type": "integer"
+    },
+    "escrow": {
+      "type": "string"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string"
+    },
+    "budgetAtomic": {
+      "type": "string"
+    },
+    "bidDeadline": {
+      "type": "integer"
+    },
+    "workDeadline": {
+      "type": "integer"
+    },
+    "settleDeadline": {
+      "type": "integer"
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    },
+    "attributionTag": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bountyId",
+    "escrow",
+    "hash",
+    "network",
+    "attributionTag"
+  ]
+}

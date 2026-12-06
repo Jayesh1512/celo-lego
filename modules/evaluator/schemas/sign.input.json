@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "properties": {
+    "bountyId": {
+      "type": "integer"
+    },
+    "escrow": {
+      "type": "string"
+    },
+    "workHash": {
+      "type": "string",
+      "minLength": 66,
+      "maxLength": 66
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "nonce": {
+      "type": "string"
+    },
+    "deadline": {
+      "type": "integer"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ],
+      "description": "Which chain to talk to. Defaults to CELO_NETWORK, then mainnet."
+    }
+  },
+  "required": [
+    "bountyId",
+    "escrow",
+    "workHash",
+    "score",
+    "nonce",
+    "deadline"
+  ],
+  "additionalProperties": false,
+  "description": "Sign a settlement with the evaluator key. The escrow verifies this."
+}

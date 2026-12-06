@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "signature": {
+      "type": "string"
+    },
+    "evaluator": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "signature",
+    "evaluator",
+    "digest"
+  ]
+}

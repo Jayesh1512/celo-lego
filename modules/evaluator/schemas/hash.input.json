@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "properties": {
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "diff": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "additionalProperties": false,
+      "description": "What the agent delivered. The same object must be hashed for the escrow."
+    }
+  },
+  "required": [
+    "evidence"
+  ],
+  "additionalProperties": false,
+  "description": "Compute the bytes32 the escrow stores, from the evidence object."
+}

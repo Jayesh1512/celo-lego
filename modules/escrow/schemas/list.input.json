@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "mainnet",
+        "testnet"
+      ],
+      "description": "Which chain to talk to. Defaults to CELO_NETWORK, then mainnet."
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "description": "List bounties created through the factory, newest last."
+}

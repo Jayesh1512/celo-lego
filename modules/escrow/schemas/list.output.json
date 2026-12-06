@@ -1,0 +1,90 @@
+{
+  "type": "object",
+  "properties": {
+    "count": {
+      "type": "integer"
+    },
+    "bounties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "bountyId": {
+            "type": "integer"
+          },
+          "escrow": {
+            "type": "string"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "parentBountyId": {
+            "type": "integer"
+          },
+          "token": {
+            "type": "string"
+          },
+          "budget": {
+            "type": "string",
+            "description": "Atomic units of the payment token."
+          },
+          "winner": {
+            "type": "string",
+            "description": "Zero address until a winner is assigned."
+          },
+          "winnerBid": {
+            "type": "string"
+          },
+          "bidDeadline": {
+            "type": "integer"
+          },
+          "workDeadline": {
+            "type": "integer"
+          },
+          "settleDeadline": {
+            "type": "integer"
+          },
+          "passScore": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "assigned",
+              "submitted",
+              "passed",
+              "failed",
+              "refunded"
+            ]
+          },
+          "task": {
+            "type": "string"
+          },
+          "workHash": {
+            "type": "string"
+          },
+          "bidCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bountyId",
+          "escrow",
+          "status"
+        ]
+      }
+    },
+    "network": {
+      "type": "string"
+    },
+    "explorerUrl": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "count",
+    "bounties",
+    "network"
+  ]
+}

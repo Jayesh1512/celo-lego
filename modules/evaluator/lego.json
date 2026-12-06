@@ -1,0 +1,89 @@
+{
+  "manifestVersion": "1",
+  "id": "celo.evaluator",
+  "version": "1.0.0",
+  "contract": "1.0",
+  "title": "Celo Work Evaluator",
+  "description": "Scores a bounty submission against a published rubric and signs the result for the escrow. The signature can withhold a payout; it can never move the money.",
+  "kind": "other",
+  "command": [
+    "node",
+    "dist/main.js"
+  ],
+  "build": {
+    "command": [
+      "npm",
+      "ci"
+    ],
+    "then": [
+      "npm",
+      "run",
+      "build"
+    ],
+    "produces": "dist/"
+  },
+  "ops": {
+    "run": {
+      "inputSchema": "./schemas/run.input.json",
+      "outputSchema": "./schemas/run.output.json",
+      "description": "Score one submission against the bounty brief.",
+      "idempotent": true,
+      "exampleInput": {
+        "task": "Audit the escrow contract for reentrancy.",
+        "evidence": {
+          "summary": "Reviewed BountyEscrow.settle and settle paths. Found the nonReentrant guard and the balance check. Ran forge test: 24 passed.",
+          "commit": "a1b2c3d"
+        }
+      }
+    },
+    "sign": {
+      "inputSchema": "./schemas/sign.input.json",
+      "outputSchema": "./schemas/sign.output.json",
+      "description": "Sign a settlement with the evaluator key.",
+      "idempotent": false,
+      "exampleInput": {
+        "bountyId": 1,
+        "escrow": "0x0000000000000000000000000000000000000000",
+        "workHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "score": 85,
+        "nonce": "1700000000000",
+        "deadline": 1700003600
+      }
+    },
+    "hash": {
+      "inputSchema": "./schemas/hash.input.json",
+      "outputSchema": "./schemas/hash.output.json",
+      "description": "Compute the workHash the escrow expects. Call this before submitWork, so the hash cannot drift.",
+      "idempotent": true,
+      "exampleInput": {
+        "evidence": {
+          "summary": "Reviewed BountyEscrow.settle. Found the reentrancy guard and the balance check. forge test: 24 passed.",
+          "commit": "a1b2c3d"
+        }
+      }
+    }
+  },
+  "kindConsumes": [
+    "celo_bounty_submission"
+  ],
+  "kindProduces": [
+    "celo_bounty_score"
+  ],
+  "effects": {
+    "reads": [
+      "network:https://forno.celo.org",
+      "network:https://api.openai.com/v1"
+    ],
+    "writes": [
+      "fs:dist/**"
+    ],
+    "destructive": false
+  },
+  "nondeterministic": true,
+  "limits": {
+    "timeoutMs": 60000,
+    "maxInputBytes": 1048576,
+    "maxOutputBytes": 1048576
+  },
+  "license": "MIT"
+}

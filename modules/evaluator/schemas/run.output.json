@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "properties": {
+    "score": {
+      "type": "integer"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "engine": {
+      "type": "string",
+      "enum": [
+        "llm",
+        "deterministic"
+      ]
+    },
+    "workHash": {
+      "type": "string"
+    },
+    "rubric": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "integer"
+          },
+          "earned": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "weight",
+          "earned"
+        ]
+      }
+    }
+  },
+  "required": [
+    "score",
+    "passed",
+    "rubric",
+    "engine",
+    "workHash"
+  ]
+}
