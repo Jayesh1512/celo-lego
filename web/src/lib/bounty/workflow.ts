@@ -16,7 +16,8 @@ import {
 import {
   resolveNetwork, factoryAddress, tokenAddress, evaluatorAddress, type Network,
 } from '../chain/network';
-import { addressFor, attributionTag, type Role } from '../chain/wallet';
+import { addressFor, attributionTag, fleetRoster, type Role } from '../chain/wallet';
+import { reputationOf } from '../chain/escrow';
 import { AppError } from './errors';
 import { readEvidence, workHashOf, type Evidence } from './evidence';
 import {
@@ -25,13 +26,14 @@ import {
 } from './policy';
 import { judge } from './rubric';
 import { freshNonce, settlementDeadline, signSettlement } from './settlement';
-import { loadSubmission, saveSubmission } from './store';
+import { estimateBid, type Quote } from './estimator';
+import { loadSubmission, saveQuote, saveSubmission } from './store';
 import type { BountyView, Evaluation, NextStep } from './types';
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 /** Which key signs this step. The demo server holds all of them. */
-export type Actor = 'buyer' | 'agent' | 'helper';
+export type Actor = string; // 'buyer' | 'agent' | 'helper', or an address in the demo fleet
 
 export type { BountyView, Evaluation, NextStep };
 
@@ -80,6 +82,7 @@ async function toView(net: Network, b: BountyRecord): Promise<BountyView> {
     tokenSymbol: 'USDC',
     budget: b.budget,
     budgetUsdc: fromAtomic(b.budget, decimals),
+    evaluator: b.evaluator,
     winner: b.winner,
     winnerBid: b.winnerBid,
     winnerBidUsdc: b.winnerBid === '0' ? '0' : fromAtomic(b.winnerBid, decimals),
@@ -148,9 +151,19 @@ export async function allocateTask(input: AllocateInput): Promise<BountyView & {
     throw new AppError('BAD_PARENT', 'parentBountyId must be zero or a bounty id');
   }
 
-  const evaluator = typeof input.evaluator === 'string' && ADDRESS.test(input.evaluator)
-    ? input.evaluator
-    : evaluatorAddress();
+  // The evaluator is pinned by the deployment, not chosen per bounty. A buyer that
+  // could name its own scorer could pass its own work, so a request that tries to
+  // is refused rather than quietly overridden.
+  const pinned = evaluatorAddress();
+  if (typeof input.evaluator === 'string' && ADDRESS.test(input.evaluator)
+      && input.evaluator.toLowerCase() !== pinned.toLowerCase()) {
+    throw new AppError(
+      'EVALUATOR_NOT_PINNED',
+      `this market scores every bounty with ${pinned}; a buyer cannot pick its own evaluator`,
+      400,
+    );
+  }
+  const evaluator = pinned;
 
   const factory = factoryAddress(net);
   const token = tokenAddress(net);
@@ -344,12 +357,61 @@ export async function refundBounty(
 
 /** Who the server can act as, so the UI can show it without leaking a key. */
 export function actors() {
+  // When the demo holds a fleet instead of three keys, the first two agents stand in
+  // for the agent and helper roles so the page still has someone to act as.
+  const fleetKeys = fleetRoster().map((a) => a.address);
   return {
     buyer: addressFor('buyer'),
-    agent: addressFor('agent'),
-    helper: addressFor('helper'),
+    agent: addressFor('agent') ?? fleetKeys[0] ?? null,
+    helper: addressFor('helper') ?? fleetKeys[1] ?? null,
     evaluator: addressFor('evaluator'),
+    fleet: fleetRoster(),
   };
 }
 
 export type { Role };
+// ------------------------------------------------------------- the agent's plan
+
+/**
+ * What this agent would bid on this task, and why.
+ *
+ * Read-only: nothing is signed and nothing moves. The agent's own reputation comes
+ * from the factory, so a proven agent prices higher than a new one on the same brief.
+ */
+export async function quoteBid(escrow: string, agent: string, network?: string): Promise<Quote> {
+  const net = resolveNetwork(network);
+  const b = await readBounty(net, escrow);
+  const decimals = await decimalsOf(net, b.token);
+  const budget = Number(fromAtomic(b.budget, decimals));
+
+  let reputation = 0;
+  try {
+    reputation = (await reputationOf(net, factoryAddress(net), agent)).reputation;
+  } catch { /* pricing still works without a record */ }
+
+  const roster = fleetRoster().find((a) => a.address.toLowerCase() === agent.toLowerCase());
+  return estimateBid(b.task, budget, {
+    address: agent,
+    specialty: roster?.specialty ?? undefined,
+    reputation,
+  });
+}
+
+/**
+ * Bid without a human in the loop.
+ *
+ * The agent prices the task, refuses if the budget is under its floor, and otherwise
+ * signs the bid itself. The quote is kept beside the escrow so a buyer can see the
+ * arithmetic after the fact.
+ */
+export async function autoBid(
+  escrow: string, agent: string, network?: string,
+): Promise<{ bid: Awaited<ReturnType<typeof bidOnBounty>>; quote: Quote }> {
+  const quote = await quoteBid(escrow, agent, network);
+  if (!quote.bid) {
+    throw new AppError('BID_DECLINED', quote.rationale, 409);
+  }
+  const bid = await bidOnBounty(escrow, quote.bidUsdc.toFixed(2), network, agent);
+  await saveQuote(escrow, quote);
+  return { bid, quote };
+}

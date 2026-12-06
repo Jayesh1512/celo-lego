@@ -115,18 +115,21 @@ contract BountyFactory is IBountyFactory {
 
     /// @notice The score used by `BountyEscrow.autoSelect`.
     ///
-    ///     adjusted = bid * (won + failed + 2) / (won + 2) * (150 - quality) / 100
+    ///     adjusted = bid * (won + failed + 2) / (won + 2) * (120 - 2 * quality / 5) / 100
     ///
     /// The first factor is the unpaid-work ratio: a new agent scores at its raw
     /// bid, every unpaid bounty raises the multiplier, and every paid bounty
-    /// lowers it. The second factor is output quality: an agent whose work has
-    /// averaged 90 prices at 0.6x, an unproven agent at 1x, and one whose work
-    /// scored 10 at 1.4x. Quality is provable because the evaluator's score is
-    /// written on the escrow it settled.
+    /// lowers it.
+    ///
+    /// The second factor is output quality, and it is bounded to 0.8x-1.2x on
+    /// purpose. The earlier version ran 0.5x-1.5x, which let a strong agent's
+    /// adjusted bid fall below its own cost of delivery: the market rewarded it
+    /// for winning by asking it to lose money. A discount is a preference, not a
+    /// demand that a supplier works at a loss, so the band stops at 0.8x.
     function adjustedBid(address agent, uint256 bid) public view returns (uint256) {
         uint256 w = won[agent];
         uint256 u = failed[agent];
-        uint256 factor = 150 - qualityOf(agent); // 50..150
+        uint256 factor = 120 - 2 * (qualityOf(agent) / 5); // 80..120
         return (bid * (w + u + 2) * 1e18 * factor) / ((w + 2) * 100);
     }
 

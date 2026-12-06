@@ -9,6 +9,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Evidence } from './evidence';
+import type { Quote } from './estimator';
 
 function dir(): string {
   return (process.env.BOUNTY_DATA_DIR ?? '.data').trim() || '.data';
@@ -30,5 +31,37 @@ export async function loadSubmission(escrow: string): Promise<Evidence | null> {
     return raw.evidence?.summary ? raw.evidence : null;
   } catch {
     return null;
+  }
+}
+// ------------------------------------------------------------------- quotes
+
+function quotesFile(escrow: string): string {
+  return join(dir(), 'quotes', `${escrow.toLowerCase()}.json`);
+}
+
+/**
+ * What each agent thought the task would cost before it bid.
+ *
+ * The bid itself is on chain; the reasoning behind it is too big and too private for
+ * calldata, so it is kept beside the escrow. If the file is missing the page simply
+ * has no plan column: a quote is a courtesy, never part of the settlement.
+ */
+export async function saveQuote(escrow: string, quote: Quote): Promise<void> {
+  if (!quote.agent) return;
+  const path = quotesFile(escrow);
+  await mkdir(join(dir(), 'quotes'), { recursive: true });
+  let all: Record<string, Quote> = {};
+  try {
+    all = JSON.parse(await readFile(path, 'utf8')) as Record<string, Quote>;
+  } catch { /* first quote for this escrow */ }
+  all[quote.agent.toLowerCase()] = quote;
+  await writeFile(path, JSON.stringify(all, null, 2));
+}
+
+export async function loadQuotes(escrow: string): Promise<Record<string, Quote>> {
+  try {
+    return JSON.parse(await readFile(quotesFile(escrow), 'utf8')) as Record<string, Quote>;
+  } catch {
+    return {};
   }
 }

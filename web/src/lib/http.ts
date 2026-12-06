@@ -22,7 +22,15 @@ export async function readBody(req: Request): Promise<Record<string, unknown>> {
     return {};
   }
 }
-/** Which key signs a step. Unknown values fall back to the step's own role. */
-export function readActor(value: unknown, fallback: 'buyer' | 'agent' | 'helper') {
-  return value === 'buyer' || value === 'agent' || value === 'helper' ? value : fallback;
+/** Which key signs a step. Unknown values fall back to the step's own role.
+ *
+ * A plain address is also accepted: the fleet demo keeps many agent keys in one
+ * file (BOUNTY_DEMO_KEYS) so a market of twenty agents can be driven without
+ * twenty processes. A name that is neither a role nor an address falls back, and
+ * an address with no key in the file is refused later, where the key is read.
+ */
+export function readActor(value: unknown, fallback: 'buyer' | 'agent' | 'helper'): string {
+  if (value === 'buyer' || value === 'agent' || value === 'helper') return value;
+  if (typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value)) return value;
+  return fallback;
 }

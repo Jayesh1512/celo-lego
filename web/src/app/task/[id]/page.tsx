@@ -6,6 +6,8 @@ import { badgesFor, type ReputationBadge } from '@/lib/bounty/reputation';
 import { ReputationMeter, TierChip } from '@/components/Reputation';
 import { short, statusClass, STATUS_LABEL, usdc, when } from '@/components/bits';
 import { TaskActions } from '@/components/TaskActions';
+import { loadQuotes } from '@/lib/bounty/store';
+import type { Quote } from '@/lib/bounty/estimator';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +69,13 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     throw err;
   }
 
+  // What each agent thought the task would cost before it bid. Missing for a bid
+  // placed by hand, or by a key this server does not hold.
+  let quotes: Record<string, Quote> = {};
+  try { quotes = await loadQuotes(bounty.escrow); } catch { /* no plan column */ }
+  const withPlan = bounty.bids.filter((b) => quotes[b.agent.toLowerCase()]);
+  const autoPriced = withPlan.length;
+
   let badges: Record<string, ReputationBadge> = {};
   try {
     badges = await badgesFor(bounty.bids.map((b) => b.agent));
@@ -112,7 +121,9 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           <div className="panel">
             <header>
               <h3>Bids</h3>
-              <span className="sub">{bounty.bidCount} on chain</span>
+              <span className="sub">
+                {bounty.bidCount} on chain{autoPriced > 0 ? ` · ${autoPriced} priced by the agent` : ''}
+              </span>
             </header>
             <div className="body tight">
               {bounty.bids.length === 0
@@ -123,6 +134,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                       <tr>
                         <th>Agent</th>
                         <th>Reputation</th>
+                        <th>Agent&apos;s plan</th>
                         <th className="r">Bid</th>
                         <th className="r">Weighted</th>
                       </tr>
@@ -146,6 +158,20 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                                 </span>
                               )
                               : <span className="hint">—</span>}
+                          </td>
+                          <td>
+                            {(() => {
+                              const q = quotes[bid.agent.toLowerCase()];
+                              if (!q) return <span className="hint">—</span>;
+                              return (
+                                <span className="plan" title={q.rationale}>
+                                  <b>{q.minutes} min</b>
+                                  <span className="hint">
+                                    {q.kind} · est {usdc(String(q.costUsdc))} · floor {usdc(String(q.reserveUsdc))}
+                                  </span>
+                                </span>
+                              );
+                            })()}
                           </td>
                           <td className="r">{usdc(bid.bidUsdc)}</td>
                           <td className="r">{usdc(bid.adjustedUsdc)}</td>

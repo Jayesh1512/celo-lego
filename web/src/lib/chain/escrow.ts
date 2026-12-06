@@ -30,6 +30,7 @@ export interface BountyRecord {
   parentBountyId: number;
   token: string;
   budget: string;
+  evaluator: string;
   winner: string;
   winnerBid: string;
   bidDeadline: number;
@@ -63,24 +64,77 @@ function publicClient(net: Network) {
   return createPublicClient({ chain: viemChain(net), transport: http(net.rpcUrl) });
 }
 
-function walletClient(net: Network, role: Role) {
+function walletClient(net: Network, role: string) {
   return createWalletClient({
     account: accountFor(role), chain: viemChain(net), transport: http(net.rpcUrl),
   });
 }
 
+/**
+ * Wait until the node's head is past a block we already have a receipt for.
+ *
+ * A load-balanced public RPC answers `latest` from a node that may be one block
+ * behind the one that mined our write. Every read after a write then sees the state
+ * from before it: `submitWork` succeeds and `evaluate` answers "not submitted". The
+ * receipt is proof the block exists; this waits until the same endpoint will serve
+ * it, which is what makes write-then-read safe on a real network.
+ */
+async function awaitHead(
+  client: ReturnType<typeof publicClient>, blockNumber: bigint, attempts = 40,
+): Promise<void> {
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      const head = await client.getBlockNumber();
+      if (head > blockNumber) return;
+    } catch { /* node busy; try again */ }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
+/**
+ * A public RPC can serve a block before it serves the code that block created, so a
+ * read taken the instant `createBounty` is mined returns `0x` and viem reports
+ * "returned no data". Wait for the code to exist before reading.
+ */
+async function waitForCode(
+  client: ReturnType<typeof publicClient>, address: Address, attempts = 8,
+): Promise<void> {
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      const code = await client.getCode({ address });
+      if (code && code !== '0x') return;
+    } catch { /* the node is behind; try again */ }
+    await new Promise((resolve) => setTimeout(resolve, 300 * (i + 1)));
+  }
+}
+
 export async function readBounty(net: Network, escrow: string): Promise<BountyRecord> {
   const client = publicClient(net);
   const address = escrow as Address;
+  await waitForCode(client, address);
+  // The same lag can hit a single field on a read-heavy public node, so one retry
+  // with a pause is honest: the chain is fine, the view is stale.
+  try {
+    return await readBountyOnce(client, address, net, escrow);
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    return readBountyOnce(client, address, net, escrow);
+  }
+}
+
+async function readBountyOnce(
+  client: ReturnType<typeof publicClient>, address: Address, net: Network, escrow: string,
+): Promise<BountyRecord> {
   const base = { address, abi: bountyEscrowAbi } as const;
 
   const call = <T>(functionName: string, args: readonly unknown[] = []) =>
     client.readContract({ ...base, functionName, args } as never) as Promise<T>;
 
-  const [bountyId, buyer, parentBountyId, token, budget, winner, winnerBid, bidDeadline,
+  const [bountyId, buyer, parentBountyId, token, budget, evaluator, winner, winnerBid, bidDeadline,
     workDeadline, settleDeadline, passScore, status, task, workHash, finalScore, bidCount] = await Promise.all([
     call<bigint>('bountyId'), call<string>('buyer'), call<bigint>('parentBountyId'),
-    call<string>('token'), call<bigint>('budget'), call<string>('winner'),
+    call<string>('token'), call<bigint>('budget'), call<string>('evaluator'),
+    call<string>('winner'),
     call<bigint>('winnerBid'), call<bigint>('bidDeadline'), call<bigint>('workDeadline'),
     call<bigint>('settleDeadline'), call<number>('passScore'), call<number>('status'),
     call<string>('task'), call<string>('workHash'), call<number>('finalScore'),
@@ -101,7 +155,7 @@ export async function readBounty(net: Network, escrow: string): Promise<BountyRe
 
   return {
     bountyId: Number(bountyId), escrow, buyer, parentBountyId: Number(parentBountyId), token,
-    budget: budget.toString(), winner, winnerBid: winnerBid.toString(),
+    budget: budget.toString(), evaluator, winner, winnerBid: winnerBid.toString(),
     bidDeadline: Number(bidDeadline), workDeadline: Number(workDeadline),
     settleDeadline: Number(settleDeadline), passScore: Number(passScore),
     status: STATUS[Number(status)] ?? 'open', task,
@@ -138,7 +192,7 @@ export async function listBounties(net: Network, factory: string, limit = 50): P
   return Promise.all(escrows.map((escrow) => readBounty(net, escrow)));
 }
 
-export async function createBounty(net: Network, factory: string, args: CreateArgs, role: Role) {
+export async function createBounty(net: Network, factory: string, args: CreateArgs, role: string) {
   const account = accountFor(role);
   const chain = viemChain(net);
   const client = publicClient(net);
@@ -182,6 +236,7 @@ export async function createBounty(net: Network, factory: string, args: CreateAr
   if (receipt.status !== 'success') {
     throw new AppError('POST_FAILED', `createBounty reverted: ${hash}`, 502);
   }
+  await awaitHead(client, receipt.blockNumber);
 
   for (const log of receipt.logs) {
     if (log.address.toLowerCase() !== factory.toLowerCase()) continue;
@@ -198,12 +253,12 @@ export async function createBounty(net: Network, factory: string, args: CreateAr
     `createBounty succeeded but no BountyCreated event was found in ${hash}`, 502);
 }
 
-export async function placeBid(net: Network, escrow: string, amountAtomic: bigint, role: Role) {
+export async function placeBid(net: Network, escrow: string, amountAtomic: bigint, role: string) {
   const sent = await write(net, escrow, 'bid', [amountAtomic], role);
   return { hash: sent.hash, agent: sent.account };
 }
 
-export async function assignWinner(net: Network, escrow: string, agent: string | undefined, role: Role) {
+export async function assignWinner(net: Network, escrow: string, agent: string | undefined, role: string) {
   if (agent) {
     const { hash } = await write(net, escrow, 'selectWinner', [agent as Address], role);
     const bounty = await readBounty(net, escrow);
@@ -214,21 +269,21 @@ export async function assignWinner(net: Network, escrow: string, agent: string |
   return { hash, winner: bounty.winner, winnerBid: bounty.winnerBid, selection: 'contract' as const };
 }
 
-export async function submitWork(net: Network, escrow: string, workHash: string, role: Role) {
+export async function submitWork(net: Network, escrow: string, workHash: string, role: string) {
   const { hash } = await write(net, escrow, 'submitWork', [workHash as Hex], role);
   return { hash };
 }
 
 export async function settleOnChain(
   net: Network, escrow: string, score: number, nonce: bigint, deadline: bigint,
-  signature: string, role: Role,
+  signature: string, role: string,
 ) {
   const { hash } = await write(net, escrow, 'settle', [score, nonce, deadline, signature as Hex], role);
   return { hash };
 }
 
 export async function refundOnChain(
-  net: Network, escrow: string, reason: 'failed' | 'no_bids' | 'silent', role: Role,
+  net: Network, escrow: string, reason: 'failed' | 'no_bids' | 'silent', role: string,
 ) {
   const functionName = reason === 'silent' ? 'refundIfEvaluatorSilent' : 'refund';
   const { hash } = await write(net, escrow, functionName, [], role);
@@ -236,7 +291,7 @@ export async function refundOnChain(
 }
 
 async function write(
-  net: Network, escrow: string, functionName: string, args: readonly unknown[], role: Role,
+  net: Network, escrow: string, functionName: string, args: readonly unknown[], role: string,
 ): Promise<{ hash: string; account: string }> {
   const account = accountFor(role);
   const chain = viemChain(net);
@@ -250,10 +305,12 @@ async function write(
     const hash = await wallet.sendTransaction({
       account, chain, to: escrow as Address, data,
     } as never);
-    const receipt = await publicClient(net).waitForTransactionReceipt({ hash: hash as Hex });
+    const client = publicClient(net);
+    const receipt = await client.waitForTransactionReceipt({ hash: hash as Hex });
     if (receipt.status !== 'success') {
       throw new AppError('TX_REVERTED', `the transaction reverted: ${hash}`, 502);
     }
+    await awaitHead(client, receipt.blockNumber);
     return { hash, account: account.address };
   } catch (err) {
     if (err instanceof AppError) throw err;

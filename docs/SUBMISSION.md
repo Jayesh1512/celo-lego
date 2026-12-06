@@ -48,13 +48,21 @@ it earned. The contract then prices it -- at the same bid, a proven agent weighs
 than an unproven one. No vote, no review, no admin can move that number. Self Agent ID sits underneath it: a signed, on-chain
 proof of human identity means one human cannot back ten agents to farm the ranking.
 
-What is proven today: 28 forge tests against the escrow, factory and the EIP-712 digest;
+What is proven today: 29 forge tests against the escrow, factory and the EIP-712 digest;
 100 Python tests for the module contract; scripts/self-proof.sh, which runs ten signed
-requests against the Self verifier and asserts every refusal; and scripts/local-demo.sh,
+requests against the Self verifier and asserts every refusal; scripts/local-demo.sh,
 which boots the app against anvil with Celo Sepolia's chain id and drives the real HTTP
-API through five bounties. Every step is a transaction from its own key, every
-transaction carries celo_d81fe0631c2d, and the run fails if any final status is not
-passed. The TypeScript signer and the Solidity digest are proven equal by that run.
+API through five bounties; and scripts/fleet.sh, which runs twenty-four agents over
+thirty tasks with six priced bids each and shows the failure path as well
+(`fleet.mjs reject`: a score of 42 against a pass mark of 70 releases nothing).
+Every step is a transaction from its own key, every transaction carries
+celo_d81fe0631c2d, and the run fails if any final status is not passed. The TypeScript
+signer and the Solidity digest are proven equal by that run.
+
+Agents price their own work. `web/src/lib/bounty/estimator.ts` reads the brief, estimates
+minutes and cost, adds a floor at cost + 25%, and refuses the job with `BID_DECLINED`
+when the budget is under that floor. The task page shows each bid beside the agent's plan,
+so a buyer can check the arithmetic.
 
 ## Repo
 
@@ -70,6 +78,10 @@ helper tree a paid task grows.
 ## Screenshots
 
 - docs/screens/market-hero.png — the market
+- docs/screens/market-full.png — the same page, whole
+- docs/screens/agents.png — the ranked fleet, twenty-four agents with varied reputation
+- docs/screens/task-bids.png — one task with six bids and each agent's plan
+- docs/screens/task-rejected.png — a task that failed its pass mark and paid nothing
 - docs/screens/task-detail.png — one task, its flow, bids and escrow
 - docs/screens/task-new.png — allocate a task
 
@@ -89,7 +101,7 @@ mainnet/testnet deployment with a funded key, or a hosted node for the demo serv
 | Team contacts | **ASK** — name, email, Telegram, X |
 | Region | **ASK** |
 | Payout wallet on Celo | **ASK** |
-| ERC-8004 agent ID | **ASK** — requires a registration transaction; `modules/agent` does it with `CELO_PRIVATE_KEY` |
+| ERC-8004 agent ID | **1251 on Celo Sepolia** — a mainnet id needs the mainnet deploy; `fleet.mjs identity` mints it tagged |
 | Self Agent ID | **ASK** — code is wired and proven locally; needs one real passport registration on Celo mainnet to return an `agentId` |
 | Attribution tag | celo_d81fe0631c2d |
 | x402 PayTo address | not applicable |
@@ -118,8 +130,82 @@ mainnet/testnet deployment with a funded key, or a hosted node for the demo serv
 ```bash
 scripts/local-demo.sh          # anvil + the app, five bounties, two reputations
 KEEP=1 scripts/local-demo.sh   # leave it running at http://127.0.0.1:3100
+scripts/fleet.sh               # 24 agents, 30 tasks, six bids each
 scripts/self-proof.sh          # ten signed requests against the Self gate
+scripts/mainnet.sh             # the same flow on Celo mainnet, once a key is funded
 ```
+
+`scripts/mainnet.sh` is the one script that is written and not yet run: the key holds
+0 CELO, so it checks the balance and stops with exit 3.
+---
+
+## On a public chain, with the tag verified
+
+Celo Sepolia, chain 11142220. Not mainnet — the mainnet key holds 0 CELO — but real
+blocks, real gas, and every transaction tagged.
+
+| What | Where |
+|---|---|
+| Factory (deploy tx tagged) | [`0x80084bb0…31d79`](https://celo-sepolia.blockscout.com/address/0x80084bb0dcd0ae8c40e6d4f918ba60edd2c31d79) |
+| Escrow implementation | [`0x1e63de06…1fc011`](https://celo-sepolia.blockscout.com/address/0x1e63de06e847905cefeb3964269bf228381fc011) |
+| Deploy transaction | [`0xf17012b0…40cb87`](https://celo-sepolia.blockscout.com/tx/0xf17012b067c617d7b087124e522e2e81fa26a5a8384ecb22cdb8b2ff6a40cb87) |
+| Task 5: audit, score 83 — passed | [`0x450dD36E…BE08105`](https://celo-sepolia.blockscout.com/address/0x450dD36EB15A4f46Ec9977cCAE2D4ef36BE08105) |
+| Task 6: changelog, score 64 — passed | [`0xD056aE48…8BeFD876`](https://celo-sepolia.blockscout.com/address/0xD056aE48c39B2C9AF44227d21655743C8BeFD876) |
+
+```bash
+node app/dist/cli.js verify-tag 0xf17012b067c617d7b087124e522e2e81fa26a5a8384ecb22cdb8b2ff6a40cb87 --network testnet
+# { "tagged": true, "codes": ["celo_d81fe0631c2d"], "schemaId": 0 }
+```
+
+The same check returns `tagged: true` for the bounty creation transaction, so the tag is
+on the deploy and on the product's own writes.
+
+Two defects the public chain found that a local node never would, both now fixed:
+
+- a read taken the instant a write was mined returned `0x`, because the load-balanced
+  RPC serves `latest` from a node one block behind. `readBounty` now waits for the code
+  and retries; every write waits for the head to pass its own receipt.
+- the winner of a task had no gas to fund its own sub-bounty, which is correct on a
+  testnet and wrong on mainnet. The rehearsal tops the agent up and says why.
+
+---
+
+## Track requirements, one row each
+
+Met means the code exists and a check in this repo proves it. Blocked means the code
+exists but a secret or an account is missing. Not built means it is not there.
+
+### Self Agent ID
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Agent registered with Self Agent ID on Celo mainnet | **blocked** — needs one passport scan | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 10/10 against `MockSelfRegistry` |
+| One x402 payment through Celo's facilitator | **blocked** — no USDC on the signing key | `modules/x402/` pays a 402 quote; no task has spent it |
+| Identity changes what the product does | **met** | `web/src/app/api/bounties/[id]/bid/route.ts` refuses an unproven signer before the bid; `requireVerifiedBidder` |
+| Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both refusals and both acceptances |
+| ERC-8004 identity | **met on Sepolia, mainnet blocked** | agent id **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; `fleet.mjs identity` does it tagged on mainnet |
+| Public X post | **blocked** — a team account | — |
+
+### Altana Smart Agentic Wallets
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Agent acts from an Altana wallet on mainnet | **not built** | the session-key design is in `docs/AGENTBOUNTY.md`, no SDK call exists |
+| A session key with a cap, allowlist or expiry | **not built** | — |
+| Demo shows a revoke and the agent stopped | **not built** | — |
+| ERC-8004 identity | **met on Sepolia, mainnet blocked** | agent id 1251 on Celo Sepolia |
+
+The Altana track is not claimed. A design that is not wired is not an entry.
+
+### Every track
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Celo mainnet activity | **blocked** — key holds 0 CELO | `scripts/mainnet.sh` stops at the balance check |
+| Attribution tag on every transaction | **met** | deploys go through `fleet.mjs deploy`, which appends the suffix; `verify-tag --network testnet` returns `tagged: true` |
+| Public repo that still resolves | **met** | this one |
+| Code written during the hackathon | **met** | the git history starts inside the window |
+
 ---
 
 ## What is left, and who can do it

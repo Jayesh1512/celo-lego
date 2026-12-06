@@ -154,6 +154,9 @@ h1 { font-family: var(--display); font-stretch: 112%; font-weight: 780;
 .bids td.r { text-align: right; }
 .bids tr:last-child td { border-bottom: 0; }
 .bids .win { background: var(--mark); }
+.bids .plan { display: flex; flex-direction: column; gap: 2px; }
+.bids .plan b { font: 600 12px var(--mono); }
+.bids .plan .hint { font: 11px var(--mono); }
 
 /* forms */
 .field { display: grid; gap: 6px; margin-bottom: 14px; }

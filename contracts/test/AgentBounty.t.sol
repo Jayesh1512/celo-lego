@@ -411,18 +411,34 @@ contract AgentBountyTest is Test {
         assertLt(afterGoodWork, uint256(150e6) * 1e18);
     }
 
+    function test_the_quality_discount_never_pushes_a_bid_below_its_cost() public {
+        // A perfect record used to price at 0.5x the raw bid. An agent that prices
+        // its own work at cost + 25% would then be paid under its cost for winning,
+        // which is the opposite of an incentive. The quality band is 0.8x-1.2x.
+        (BountyEscrow bounty,) = _createAs(buyer, 0);
+        for (uint256 i = 0; i < 20; i++) {
+            vm.prank(address(bounty));
+            factory.recordOutcome(alice, true, 100);
+        }
+        assertEq(factory.qualityOf(alice), 95); // (2000 + 100) / 22
+
+        uint256 adjusted = factory.adjustedBid(alice, 100e6);
+        assertGe(adjusted, uint256(80e6) * 1e18, "no quality discount may go below 0.8x");
+        assertLe(adjusted, uint256(120e6) * 1e18, "and none may charge more than 1.2x");
+    }
+
     function test_quality_prices_a_proven_agent_below_an_unproven_one() public {
         (BountyEscrow bounty,) = _createAs(buyer, 0);
 
         // Five good jobs at 90: quality = (450 + 100) / 7 = 78.
-        // won=5, failed=0 keeps the unpaid ratio at 1, so the factor is 0.72.
+        // won=5, failed=0 keeps the unpaid ratio at 1, so the factor is 0.9.
         for (uint256 i = 0; i < 5; i++) {
             vm.prank(address(bounty));
             factory.recordOutcome(alice, true, 90);
         }
 
         assertEq(factory.qualityOf(alice), 78);
-        assertEq(factory.adjustedBid(alice, 100e6), uint256(72e6) * 1e18);
+        assertEq(factory.adjustedBid(alice, 100e6), uint256(90e6) * 1e18);
         assertEq(factory.adjustedBid(bob, 100e6), uint256(100e6) * 1e18);
         assertLt(factory.adjustedBid(alice, 100e6), factory.adjustedBid(bob, 100e6));
     }

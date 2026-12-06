@@ -9,6 +9,7 @@
  * Every transaction carries the ERC-8021 attribution suffix. The hackathon only
  * credits tagged transactions and a tag cannot be added after the fact.
  */
+import { readFileSync } from 'node:fs';
 import { concat, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { toDataSuffix } from '@celo/attribution-tags';
@@ -26,23 +27,66 @@ const KEYS: Record<Role, string[]> = {
 /** The project's own tag, used when nothing else is configured. */
 const DEFAULT_TAG = 'celo_d81fe0631c2d';
 
-function rawKey(role: Role): string {
-  for (const name of KEYS[role]) {
+function rawKey(role: string): string {
+  if (role.startsWith('0x')) {
+    const hit = fleet().find((a) => a.address.toLowerCase() === role.toLowerCase());
+    return hit?.key ?? '';
+  }
+  for (const name of KEYS[role as Role] ?? []) {
     const value = (process.env[name] ?? '').trim();
     if (value) return value;
   }
   return '';
 }
 
-export function hasKey(role: Role): boolean {
+/**
+ * A market of twenty agents needs twenty keys, and twenty server processes to use
+ * them would be silly. When BOUNTY_DEMO_KEYS points at a JSON file of
+ * `{ agents: [{ address, key, name, specialty }] }`, an `actor` may be any of those
+ * addresses and the server signs as that agent. The file is opt-in, gitignored, and
+ * unset in production, so the default is still "three roles, three keys".
+ */
+export interface FleetAgent {
+  address: string;
+  key: string;
+  name?: string;
+  specialty?: string;
+}
+
+let fleetCache: { path: string; agents: FleetAgent[] } | null = null;
+
+export function fleet(): FleetAgent[] {
+  const path = (process.env.BOUNTY_DEMO_KEYS ?? '').trim();
+  if (!path) return [];
+  if (fleetCache?.path === path) return fleetCache.agents;
+  try {
+    const parsed = JSON.parse(readFileSync(path, 'utf8')) as { agents?: FleetAgent[] };
+    const agents = (parsed.agents ?? []).filter(
+      (a) => /^0x[0-9a-fA-F]{40}$/.test(a.address ?? '') && /^0x[0-9a-fA-F]{64}$/.test(a.key ?? ''),
+    );
+    fleetCache = { path, agents };
+    return agents;
+  } catch {
+    return [];
+  }
+}
+
+/** Names and specialities only. Keys never leave this module. */
+export function fleetRoster() {
+  return fleet().map(({ address, name, specialty }) => ({ address, name, specialty }));
+}
+
+export function hasKey(role: string): boolean {
   return rawKey(role).length > 0;
 }
 
-export function accountFor(role: Role) {
+export function accountFor(role: string) {
   const raw = rawKey(role);
   if (!raw) {
-    throw new AppError('NO_PRIVATE_KEY',
-      `no key for the ${role}: set ${KEYS[role].join(' or ')}`, 503);
+    const hint = role.startsWith('0x')
+      ? `no key for ${role} in BOUNTY_DEMO_KEYS`
+      : `no key for the ${role}: set ${(KEYS[role as Role] ?? []).join(' or ')}`;
+    throw new AppError('NO_PRIVATE_KEY', hint, 503);
   }
   const key = (raw.startsWith('0x') ? raw : `0x${raw}`) as Hex;
   if (!/^0x[0-9a-fA-F]{64}$/.test(key)) {
@@ -51,7 +95,7 @@ export function accountFor(role: Role) {
   return privateKeyToAccount(key);
 }
 
-export function addressFor(role: Role): string | null {
+export function addressFor(role: string): string | null {
   try {
     return accountFor(role).address;
   } catch {

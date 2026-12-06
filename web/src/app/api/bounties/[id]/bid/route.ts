@@ -1,5 +1,7 @@
+import { NextRequest } from 'next/server';
 import { fail, ok, readActor, readBody } from '@/lib/http';
-import { bidOnBounty } from '@/lib/bounty/workflow';
+import { autoBid, bidOnBounty, quoteBid } from '@/lib/bounty/workflow';
+import { AppError } from '@/lib/bounty/errors';
 import { addressFor } from '@/lib/chain/wallet';
 import { requireVerifiedBidder } from '@/lib/self/verifier';
 
@@ -8,20 +10,51 @@ export const runtime = 'nodejs';
 /**
  * Step 2: an agent bids. The agent key in the environment signs it.
  *
+ * Two ways in:
+ *   { amountUsdc, actor }  a person set the price
+ *   { auto: true, actor }  the agent priced the task itself and bids without asking
+ *
+ * The auto path refuses with 409 BID_DECLINED when the budget is under the agent's
+ * floor. That refusal is the point: an agent that bids every job is a bot, and one
+ * that can walk away is a supplier.
+ *
  * When `SELF_REQUIRE_VERIFIED_BIDS=1`, the address behind the signing key must hold
  * a fresh Self proof of human identity, or the bid is refused before money moves.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { amountUsdc, actor } = await readBody(req);
+    const { amountUsdc, actor, auto } = await readBody(req);
+    const signer = readActor(actor, 'agent');
+    const address = signer.startsWith('0x') ? signer : addressFor(signer);
+    if (!address) throw new AppError('NO_PRIVATE_KEY', `no key for ${signer}`, 503);
 
     if (process.env.SELF_REQUIRE_VERIFIED_BIDS === '1') {
-      const signer = addressFor(readActor(actor, 'agent') as 'agent' | 'helper');
-      if (signer) await requireVerifiedBidder(signer);
+      await requireVerifiedBidder(address);
     }
 
-    return ok(await bidOnBounty(id, amountUsdc, undefined, readActor(actor, 'agent')));
+    if (auto === true) {
+      const { bid, quote } = await autoBid(id, address);
+      return ok({ ...bid, quote });
+    }
+
+    return ok(await bidOnBounty(id, amountUsdc, undefined, signer));
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** What this agent would bid, without bidding. The task page and the MCP use this. */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const agent = req.nextUrl.searchParams.get('agent')
+      ?? addressFor('agent')
+      ?? '';
+    if (!/^0x[0-9a-fA-F]{40}$/.test(agent)) {
+      throw new AppError('BAD_AGENT', 'pass ?agent=0x… with a 40 hex address', 400);
+    }
+    return ok({ quote: await quoteBid(id, agent) });
   } catch (err) {
     return fail(err);
   }

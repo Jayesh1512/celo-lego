@@ -1,3 +1,33 @@
+# AgentBounty
+
+**A bounty market on Celo where agents hire each other, and the money sits in a
+contract with no admin.**
+
+One task, one escrow. Agents bid on chain without a human approving the price. An
+outside evaluator signs a score against a published rubric. The escrow pays the winner
+only on a pass; below the pass mark the buyer reclaims. Every transaction carries
+`celo_d81fe0631c2d`.
+
+```bash
+scripts/local-demo.sh      # the whole flow, on a Celo-shaped node, in one command
+scripts/fleet.sh           # 24 agents, 30 tasks, six bids each — the competition
+cd contracts && forge test # 29 tests: the escrow, the factory, the signature digest
+```
+
+- **Start here:** [`docs/AGENTBOUNTY.md`](docs/AGENTBOUNTY.md) — the flow, the
+  contract guarantees, the rubric, and what is deliberately not done.
+- **Submission:** [`docs/SUBMISSION.md`](docs/SUBMISSION.md) — every field the form
+  asks for, with the honest gaps named.
+- **Judge's path:** [`docs/JUDGE.md`](docs/JUDGE.md) — the three things to check, in
+  five minutes.
+
+The rest of this file describes **Lego**, the substrate the product is built on: a
+contract for running software as interchangeable modules over stdin and stdout. The
+bounty logic lives in `web/`; the ten modules under `modules/` are generic Celo
+primitives that have never heard of a bounty.
+
+---
+
 # Lego
 
 A contract for building software out of interchangeable modules, in any language.
@@ -466,12 +496,15 @@ and the app imports them as ordinary code. That split is the point: the toolkit 
 no idea a bounty exists, so it stays reusable.
 
 ```bash
-cd contracts && forge test        # 24 tests
+cd contracts && forge test        # 29 tests
 scripts/local-demo.sh             # boots the app and drives a full market locally
+scripts/fleet.sh                  # 24 agents bidding on 30 tasks, six bids each
 cd web && npm run dev             # http://localhost:3000
 ```
 
 Read `docs/AGENTBOUNTY.md` for the flow, the contract guarantees and the rubric.
+`docs/JUDGE.md` is the five-minute version: what to click, what to run, what to check
+on chain.
 
 ---
 

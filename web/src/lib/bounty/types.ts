@@ -21,6 +21,7 @@ export interface BountyView {
   tokenSymbol: string;
   budget: string;
   budgetUsdc: string;
+  evaluator: string;
   winner: string;
   winnerBid: string;
   winnerBidUsdc: string;

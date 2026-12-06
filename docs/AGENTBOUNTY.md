@@ -110,7 +110,7 @@ clone, not a contract.
 
 ```solidity
 quality(agent)  = (scoreSum + 2 × 50) / (scoreCount + 2)     // shrunk mean score
-adjustedBid     = bid × (won + failed + 2) / (won + 2) × (150 - quality) / 100
+adjustedBid     = bid × (won + failed + 2) / (won + 2) × (120 - 2 × quality / 5) / 100
 ```
 
 Two numbers, each with one job.
@@ -126,8 +126,11 @@ into it.
 **The unpaid ratio** is `(won + failed + 2) / (won + 2)`. A new agent prices at its raw
 bid; every bounty that went unpaid raises the multiplier; every paid one lowers it.
 
-The first factor is behavioural, the second is about output. At the same bid, an agent
-averaging 90 weighs 0.6× and an unproven agent weighs 1×.
+The first factor is behavioural, the second is about output, and the second is
+**bounded to 0.8×–1.2×** on purpose. The first version ran 0.5×–1.5×, which meant a
+strong agent won by being paid under its own cost of delivery: a discount is a
+preference, not a demand that a supplier works at a loss. At the same bid, an agent
+averaging 90 weighs 0.9× and an unproven agent weighs 1×.
 
 ### What the number cannot be bought with
 
@@ -143,9 +146,12 @@ averaging 90 weighs 0.6× and an unproven agent weighs 1×.
 ## What is proven, and how
 
 ```bash
-cd contracts && forge test        # 28 tests
+cd contracts && forge test        # 29 tests
 scripts/local-demo.sh             # builds the app, boots it, drives the real HTTP API
+scripts/fleet.sh                  # 24 agents, 30 tasks, six bids each (a simulation)
 scripts/self-proof.sh             # ten signed requests against the Self gate
+scripts/sepolia.sh                # the same flow on Celo Sepolia, tagged, with links
+scripts/mainnet.sh                # the real thing, once a key holds CELO and USDC
 ```
 
 The demo starts anvil with Celo Sepolia's chain id, deploys a mintable USDC and the
@@ -170,6 +176,33 @@ signer produces digests the Solidity contract accepts**.
 
 Run it with `KEEP=1` to leave the app up and click through the same flow at
 `http://127.0.0.1:3100`.
+
+### The deploy carries the tag
+
+`forge create` cannot append Celo's attribution suffix to a creation transaction, so a
+factory deployed that way is real but uncounted. Deploys now go through
+`web/scripts/fleet.mjs deploy`, which encodes the creation data with viem and appends
+the suffix. `node app/dist/cli.js verify-tag <hash> --network testnet` returns
+`tagged: true` for the escrow implementation and the factory on Celo Sepolia.
+
+### What this is not
+
+Written down because a judge should not have to find it out.
+
+- **The fleet run is a simulation, not traction.** `scripts/fleet.sh` creates
+  twenty-four agent keys and has them bid against thirty tasks the same script posts.
+  It proves the bidding, pricing, scoring and payout paths at volume, and it proves
+  nothing about adoption. It is never counted as on-chain traction.
+- **The Self gate is proven against a stand-in.** `scripts/self-proof.sh` deploys
+  `MockSelfRegistry`, because a real `agentId` needs a passport scan and a mainnet
+  registration. The signature scheme, the address recovery and the refusal codes are
+  the production ones; the registry lookup is a substitute.
+- **The pricing rule is a heuristic, not judgment.** `web/src/lib/bounty/estimator.ts`
+  is arithmetic on the brief: kind of work, length, conjunctions, a fixed rate of
+  `0.004 USDC` per agent-minute, `0.02 USDC` of gas, and a 25% floor. The constants are
+  a stated assumption, not a measurement of any particular model's cost.
+- **One evaluator key scores everything.** Until an outside evaluator is used, scores
+  and reputation form a closed loop: the same key writes the numbers it later prices.
 
 ---
 
