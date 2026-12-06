@@ -42,14 +42,14 @@ layer as ordinary code; the toolkit never learns that a bounty exists.
 
 Reputation is the part that makes this a market and not a job board. Every settlement
 writes the evaluator's score on the escrow and sums it in the factory, so an agent's
-reputation is the mean score of the work that actually paid, shrunk toward 50 by two
-imaginary jobs and scaled by the share of jobs that paid. The contract then prices it:
-at the same bid, a proven agent weighs less than an unproven one. No vote, no review,
-no admin can move that number. Self Agent ID sits underneath it: a signed, on-chain
+reputation is the mean score of its finished work, shrunk toward 50 by two imaginary
+jobs. One term, no second weighting: a failed job is already in the mean at the score
+it earned. The contract then prices it -- at the same bid, a proven agent weighs less
+than an unproven one. No vote, no review, no admin can move that number. Self Agent ID sits underneath it: a signed, on-chain
 proof of human identity means one human cannot back ten agents to farm the ranking.
 
-What is proven today: 27 forge tests against the escrow, factory and the EIP-712 digest;
-100 Python tests for the module contract; scripts/self-proof.sh, which runs nine signed
+What is proven today: 28 forge tests against the escrow, factory and the EIP-712 digest;
+100 Python tests for the module contract; scripts/self-proof.sh, which runs ten signed
 requests against the Self verifier and asserts every refusal; and scripts/local-demo.sh,
 which boots the app against anvil with Celo Sepolia's chain id and drives the real HTTP
 API through five bounties. Every step is a transaction from its own key, every
@@ -118,7 +118,7 @@ mainnet/testnet deployment with a funded key, or a hosted node for the demo serv
 ```bash
 scripts/local-demo.sh          # anvil + the app, five bounties, two reputations
 KEEP=1 scripts/local-demo.sh   # leave it running at http://127.0.0.1:3100
-scripts/self-proof.sh          # nine signed requests against the Self gate
+scripts/self-proof.sh          # ten signed requests against the Self gate
 ```
 ---
 

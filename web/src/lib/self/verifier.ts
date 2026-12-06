@@ -10,7 +10,8 @@
  * arrived. Re-serialising it changes the hash and turns a good agent into a bad one.
  */
 import { SelfAgentVerifier, type VerificationResult } from '@selfxyz/agent-sdk';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AppError } from '../bounty/errors';
 
@@ -51,7 +52,9 @@ export function policy(): SelfPolicy {
       ?? (network === 'mainnet' ? 'https://forno.celo.org' : 'https://forno.celo.org'),
     sybilLimit: Number(process.env.SELF_SYBIL_LIMIT ?? 1),
     maxAgeMs: Number(process.env.SELF_MAX_AGE_MS ?? 5 * 60 * 1000),
-    requireVerifiedBids: process.env.SELF_REQUIRE_VERIFIED_BIDS === '1',
+    // On by default. A demo that has no passports sets it to 0 explicitly, so the
+    // shipped product is the strict one and the exception is visible in the script.
+    requireVerifiedBids: process.env.SELF_REQUIRE_VERIFIED_BIDS !== '0',
   };
 }
 
@@ -125,6 +128,35 @@ export async function verifyRequest(input: VerifyInput): Promise<VerificationRes
 
 export function rejectWith(result: VerificationResult): AppError {
   return new AppError(codeFor(result), result.error ?? 'Self verification failed', 401);
+}
+
+// ------------------------------------------------------- durable replay store
+
+/**
+ * The SDK keeps its replay cache in memory, which is correct for one long-lived
+ * process and wrong for a restarted or serverless one. This store is the durable
+ * half: a signature that ever succeeded cannot succeed again, after a restart or on
+ * another instance. It is a file per signature, because a directory of small files
+ * is the cheapest thing that survives a deploy.
+ */
+function seenFile(signature: string): string {
+  const id = createHash('sha256').update(signature).digest('hex');
+  return join(dir(), 'self', 'seen', `${id}.json`);
+}
+
+export async function signatureSeen(signature: string): Promise<boolean> {
+  try {
+    await access(seenFile(signature));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function rememberSignature(signature: string, address: string): Promise<void> {
+  const path = seenFile(signature);
+  await mkdir(join(dir(), 'self', 'seen'), { recursive: true });
+  await writeFile(path, JSON.stringify({ address, at: new Date().toISOString() }));
 }
 
 // ---------------------------------------------------------------- proof store

@@ -138,20 +138,23 @@ contract BountyFactory is IBountyFactory {
     }
 
     /// @notice Everything the market knows about an agent, derived only from the
-    /// scores its work earned. `reputation` scales the shrunk quality by the
-    /// share of jobs that paid, so an agent that scores well but never delivers
-    /// is not trusted at face value.
+    /// scores its work earned.
+    ///
+    /// Reputation is the shrunk mean score and nothing else. A failed job is already
+    /// in that mean at the score the evaluator gave it, so multiplying by the share
+    /// of jobs that paid would count the same failure twice. Delivery is shown
+    /// separately (won, failed, jobs) instead of folded into the number.
+    ///
+    /// An agent with no scored work has no reputation, so the market reads 0 rather
+    /// than a flattering 50. Pricing still uses the 50 prior, because a bid must be
+    /// comparable before there is a record.
     function reputationOf(address agent) external view returns (Reputation memory r) {
         r.won = won[agent];
         r.failed = failed[agent];
         r.jobs = r.won + r.failed;
-        r.quality = qualityOf(agent);
-        if (scoreCount[agent] > 0) {
-            r.averageScore = scoreSum[agent] / scoreCount[agent];
-        }
-        if (r.jobs > 0) {
-            r.reputation = (r.quality * (r.won + 1)) / (r.jobs + 1);
-        }
+        if (r.jobs == 0) return r;
+        r.averageScore = scoreSum[agent] / scoreCount[agent];
+        r.reputation = qualityOf(agent);
     }
 
     /// @notice Called by a bounty escrow after it settles. Only a bounty escrow can

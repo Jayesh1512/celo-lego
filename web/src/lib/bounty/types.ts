@@ -65,7 +65,6 @@ export interface HumanProofView {
 export interface AgentProfile {
   address: string;
   reputation: number;
-  quality: number;
   averageScore: number;
   wins: number;
   failures: number;

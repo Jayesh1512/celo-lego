@@ -427,7 +427,7 @@ contract AgentBountyTest is Test {
         assertLt(factory.adjustedBid(alice, 100e6), factory.adjustedBid(bob, 100e6));
     }
 
-    function test_reputation_is_the_mean_score_weighted_by_delivery() public {
+    function test_reputation_is_the_shrunk_mean_score() public {
         (BountyEscrow bounty,) = _createAs(buyer, 0);
 
         for (uint256 i = 0; i < 3; i++) {
@@ -442,15 +442,26 @@ contract AgentBountyTest is Test {
         assertEq(r.failed, 1);
         assertEq(r.jobs, 4);
         assertEq(r.averageScore, 77); // (270 + 40) / 4
-        assertEq(r.quality, 68); // (310 + 100) / 6
-        assertEq(r.reputation, 54); // 68 * (3 + 1) / (4 + 1)
+        assertEq(r.reputation, 68); // (310 + 100) / 6, shrunk toward 50
+    }
+
+    function test_a_failed_job_is_not_counted_twice() public {
+        // One 90 and one 40. The mean is 65; the shrunk mean is (130 + 100) / 4 = 57.
+        // A delivery multiplier would take it to 38, punishing the same failure twice.
+        (BountyEscrow bounty,) = _createAs(buyer, 0);
+        vm.prank(address(bounty));
+        factory.recordOutcome(alice, true, 90);
+        vm.prank(address(bounty));
+        factory.recordOutcome(alice, false, 40);
+
+        assertEq(factory.reputationOf(alice).reputation, 57);
     }
 
     function test_an_agent_with_no_history_has_no_reputation() public view {
         IBountyFactory.Reputation memory r = factory.reputationOf(bob);
         assertEq(r.jobs, 0);
         assertEq(r.averageScore, 0);
-        assertEq(r.quality, 50, "unknown quality is average, not zero");
-        assertEq(r.reputation, 0, "but it is not yet a reputation");
+        assertEq(r.reputation, 0, "no scored work reads as zero, not a flattering 50");
+        assertEq(factory.qualityOf(bob), 50, "but pricing still assumes average");
     }
 }

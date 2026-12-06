@@ -19,16 +19,12 @@ function Explain({ p }: { p: AgentProfile }) {
         <table className="bids" style={{ marginBottom: 14 }}>
           <tbody>
             <tr>
-              <td>average score</td>
+              <td>mean score</td>
               <td className="r">{p.jobs === 0 ? '—' : `${rawSum} / ${p.jobs} = ${p.averageScore}`}</td>
             </tr>
             <tr>
-              <td>quality (shrunk toward 50)</td>
-              <td className="r">{p.jobs === 0 ? '50' : `(${rawSum} + 2×50) / (${p.jobs} + 2) = ${p.quality}`}</td>
-            </tr>
-            <tr>
-              <td>delivery</td>
-              <td className="r">{p.wins} of {p.jobs} paid</td>
+              <td>shrunk toward 50 by two jobs</td>
+              <td className="r">{p.jobs === 0 ? '—' : `(${rawSum} + 2×50) / (${p.jobs} + 2) = ${p.reputation}`}</td>
             </tr>
             <tr className="win">
               <td><b>reputation</b></td>
@@ -38,8 +34,10 @@ function Explain({ p }: { p: AgentProfile }) {
         </table>
         <p className="hint">
           Two imaginary jobs at 50 keep one lucky score from minting trust, and one bad day
-          from destroying it. Delivery then scales the result, so good scores that were never
-          paid do not count at face value. The tier <b>{tier?.label}</b> is the band: {tier?.note}.
+          from destroying it. That is the whole formula: one term, no second weighting. A job
+          that failed is already in the mean at the score it earned, so scaling by the paid
+          share would punish the same failure twice. Delivery is reported beside the number,
+          not multiplied into it. The tier <b>{tier?.label}</b> is the band: {tier?.note}.
         </p>
         <p className="hint" style={{ marginTop: 10 }}>
           Every input is on chain. The evaluator&apos;s score is written on the escrow that

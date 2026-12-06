@@ -51,6 +51,7 @@ while IFS= read -r line; do keys+=("$line"); done < <(
 DEPLOYER="${keys[0]}"; A_KEY="${keys[1]}"; B_KEY="${keys[2]}"; C_KEY="${keys[3]}"
 D_KEY="${keys[4]}"; E_KEY="${keys[5]}"
 EVALUATOR="$(cast wallet address --private-key "$DEPLOYER")"
+A_ADDR="$(cast wallet address --private-key "$A_KEY")"
 
 echo "deploying the registry stand-in to anvil ($CHAIN_ID)..."
 (cd contracts && forge create src/mocks/MockSelfRegistry.sol:MockSelfRegistry \
@@ -61,6 +62,20 @@ REGISTRY="$(awk '/Deployed to/{print $3}' "$NOTES/mock-registry.log")"
 [[ -n "$REGISTRY" ]] || { echo "deploy failed"; tail -20 "$NOTES/mock-registry.log"; exit 1; }
 echo "  registry $REGISTRY"
 
+# The agent record the gate writes is read through the same page the market uses, so
+# the run also needs a factory and a token to point at.
+(cd contracts && BUYER="$A_ADDR" MINT=1000000000 \
+  forge script script/Local.s.sol --rpc-url "$RPC" --broadcast --private-key "$DEPLOYER" >/dev/null)
+read_addrs() { python3 -c '
+import json,sys
+d=json.load(open(sys.argv[1]))
+out={t["contractName"]:t["contractAddress"] for t in d["transactions"] if t.get("transactionType")=="CREATE"}
+print(out["MockERC20"], out["BountyFactory"])
+' "$1"; }
+read -r TOKEN FACTORY < <(read_addrs "contracts/broadcast/Local.s.sol/$CHAIN_ID/run-latest.json")
+echo "  token    $TOKEN"
+echo "  factory  $FACTORY"
+
 export SELF_NETWORK=testnet
 export SELF_REGISTRY_ADDRESS="$REGISTRY"
 export SELF_RPC_URL="$RPC"
@@ -68,6 +83,9 @@ export SELF_SYBIL_LIMIT=1
 export SELF_REQUIRE_VERIFIED_BIDS=0
 export BOUNTY_DATA_DIR="$NOTES/self-data"
 export CELO_NETWORK=testnet CELO_RPC_URL_TESTNET="$RPC"
+export BOUNTY_FACTORY_TESTNET="$FACTORY"
+export BOUNTY_TOKEN="$TOKEN"
+export BOUNTY_EVALUATOR="$EVALUATOR"
 export BUYER_PRIVATE_KEY="$A_KEY" AGENT_PRIVATE_KEY="$B_KEY" HELPER_PRIVATE_KEY="$C_KEY"
 export EVALUATOR_PRIVATE_KEY="$DEPLOYER"
 

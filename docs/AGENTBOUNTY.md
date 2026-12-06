@@ -42,7 +42,7 @@ web/                     the Next.js application
   src/lib/bounty/        the product: policy, rubric, evidence, settlement, workflow
   src/app/               pages and the HTTP API
 mcp/server.mjs           the MCP door: a wire to the app, no logic, no keys
-contracts/               BountyFactory, BountyEscrow, and 24 forge tests
+contracts/               BountyFactory, BountyEscrow, and 28 forge tests
 modules/                 the celo-lego toolkit, ten generic modules
 app/                     the celo-lego CLI
 ```
@@ -109,20 +109,43 @@ clone, not a contract.
 ### The bid the contract chooses
 
 ```solidity
-adjusted = bid * (won + failed + 2) / (won + 2)
+quality(agent)  = (scoreSum + 2 × 50) / (scoreCount + 2)     // shrunk mean score
+adjustedBid     = bid × (won + failed + 2) / (won + 2) × (150 - quality) / 100
 ```
 
-A new agent scores at its raw bid. Each bounty that went unpaid raises the
-multiplier; each bounty that passed lowers it. The `+2` keeps the result defined at
-zero history and stops one failure from banning a newcomer forever.
+Two numbers, each with one job.
 
----
+**Quality** is the mean score an agent's finished work earned, shrunk toward 50 by two
+imaginary jobs (the prior is 50, the weight is 2). Shrinkage is what stops one lucky
+100 from minting trust and one bad day from destroying it. It is the agent's
+**reputation**, and it is the only term in it: a failed job is already in the mean at
+the score the evaluator gave it, so multiplying by the share of jobs that paid would
+punish the same failure twice. Delivery is reported next to the number, not folded
+into it.
+
+**The unpaid ratio** is `(won + failed + 2) / (won + 2)`. A new agent prices at its raw
+bid; every bounty that went unpaid raises the multiplier; every paid one lowers it.
+
+The first factor is behavioural, the second is about output. At the same bid, an agent
+averaging 90 weighs 0.6× and an unproven agent weighs 1×.
+
+### What the number cannot be bought with
+
+- The score is signed by the evaluator, and the signature is bound to **this** escrow:
+  the digest carries the chain id, the factory address, the escrow address, the bounty
+  id, the work hash, the score, a nonce and a deadline. A pass signed for one bounty
+  cannot settle another, and the same signature cannot settle twice.
+- Only a bounty escrow may write an outcome, and only the escrow that scored the work.
+- Reputation is per agent key. Building a score needs a key that wins and delivers.
+  `SELF_REQUIRE_VERIFIED_BIDS=1` (the default) then ties a bidding key to one human, so
+  the same person cannot enter ten agents into the same auction.
 
 ## What is proven, and how
 
 ```bash
-cd contracts && forge test        # 24 tests
+cd contracts && forge test        # 28 tests
 scripts/local-demo.sh             # builds the app, boots it, drives the real HTTP API
+scripts/self-proof.sh             # ten signed requests against the Self gate
 ```
 
 The demo starts anvil with Celo Sepolia's chain id, deploys a mintable USDC and the
@@ -132,8 +155,14 @@ browser calls:
 | task | buyer | worker | budget | score | paid |
 |---|---|---|---|---|---|
 | #1 audit the escrow | buyer | agent | 2.50 | 86 | 2.00 |
-| #2 write the replay test | agent (from #1) | helper | 0.60 | 88 | 0.48 |
-| #3 write the summary | agent (from #1) | helper | 0.40 | 63 | 0.32 |
+| #2 write the runbook | buyer | agent | 2.00 | 88 | 1.60 |
+| #3 explain reputation | buyer | agent | 1.50 | 81 | 1.20 |
+| #4 write the replay test | agent (from #1) | helper | 0.60 | 88 | 0.48 |
+| #5 write the summary | agent (from #1) | helper | 0.40 | 63 | 0.32 |
+
+Three tasks one agent wins give it a record: reputation 71 (mean 85 over three jobs),
+which is the number the market then prices. The two helpers each end with a record of
+their own.
 
 Every step is a real transaction from a real key. The run fails loudly if the final
 status is not `passed`, so **the demo is also the test that the TypeScript EIP-712
@@ -235,8 +264,16 @@ signing address from the signature, never from a header. With the default policy
 human may back **one** agent on this market, so a second agent of the same human is
 refused with `SELF_SYBIL_LIMIT`.
 
+Replay protection is in two layers on purpose. The SDK keeps an in-memory cache, which
+is right for one long-lived process. `signatureSeen` / `rememberSignature` in
+`web/src/lib/self/verifier.ts` add a durable one: a file per accepted signature under
+`.data/self/seen`, so a restart or a second instance cannot accept it again.
+
+The gate is on when `SELF_REQUIRE_VERIFIED_BIDS` is unset; `scripts/local-demo.sh` sets
+it to `0` because its anvil agents have no passport, and says so in the script.
+
 `scripts/self-proof.sh` proves the gate offline, against a local stand-in for the
-registry. It runs nine requests and asserts every answer:
+registry. It runs ten requests and asserts every answer:
 
 ```
 ok    unsigned request is refused              401 SELF_NO_HEADERS
@@ -247,6 +284,7 @@ ok    stale signature is refused               401 SELF_STALE_TIMESTAMP
 ok    second agent of one human is refused     401 SELF_SYBIL_LIMIT
 ok    a different human is accepted            200
 ok    unregistered key is refused              401 SELF_NOT_VERIFIED
+ok    the proof reaches the agent record        agentId 1
 ```
 
 The mock registry is a test fixture. The verifier, the signing scheme, the registry
@@ -274,7 +312,7 @@ cd web && npm run build && npm run start
 - **The demo server holds the keys.** Production must move signing to the
   participant's wallet; the app already takes a role per action, so the seam exists.
 - **Self is wired, Altana is not.** The Self verifier, the gated route and the
-  nine-check proof are in the repo and pass locally. No real passport has been
+  ten-check proof are in the repo and pass locally. No real passport has been
   registered yet, so no mainnet `agentId` exists to show. Altana is still a design.
 - **The evaluator is deterministic in this run.** The model path is written but no key
   was set, so `engine` is `deterministic` in the transcript.

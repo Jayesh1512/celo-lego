@@ -5,6 +5,10 @@
  * The contract keeps the totals (won, failed, sum of scores). This file reads them
  * and adds the one thing a contract should not: a name for each band, and the
  * history a buyer can read before hiring.
+ *
+ * The number is one term and one term only: the mean score, shrunk toward 50 by two
+ * imaginary jobs. Delivery is reported beside it (won, failed, jobs) rather than
+ * multiplied into it, because a failed job is already in the mean at its score.
  */
 import { listBounties, reputationOf, type BountyRecord, type ReputationRecord } from '../chain/escrow';
 import { factoryAddress, resolveNetwork, type Network } from '../chain/network';
@@ -67,7 +71,6 @@ function profileOf(address: string, r: ReputationRecord, all: BountyRecord[], de
   return {
     address,
     reputation: r.reputation,
-    quality: r.quality,
     averageScore: r.averageScore,
     wins: r.won,
     failures: r.failed,

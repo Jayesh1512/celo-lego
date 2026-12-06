@@ -82,6 +82,9 @@ export AGENT_PRIVATE_KEY="$AGENT_KEY"
 export HELPER_PRIVATE_KEY="$HELPER_KEY"
 export EVALUATOR_PRIVATE_KEY="$DEPLOYER"
 export BOUNTY_DATA_DIR="$NOTES/data"
+# The anvil agents have no passport, so this demo turns the Self bid gate off on
+# purpose. The shipped default is on; scripts/self-proof.sh exercises the gate.
+export SELF_REQUIRE_VERIFIED_BIDS=0
 
 echo "building the app..."
 (cd web && npm run build >/dev/null)

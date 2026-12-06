@@ -10,9 +10,9 @@ interface IBountyFactory {
         uint256 jobs;
         /// @notice Mean of every score this agent's work has received.
         uint256 averageScore;
-        /// @notice The mean, shrunk toward 50 until there is evidence. Used by pricing.
-        uint256 quality;
-        /// @notice Quality multiplied by the share of jobs that paid.
+        /// @notice The mean, shrunk toward 50 until there is evidence. This is the
+        /// reputation: one number, no second weighting. A failed job already carries
+        /// its score into the mean, so scaling by the paid share would punish it twice.
         uint256 reputation;
     }
 

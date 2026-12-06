@@ -72,7 +72,7 @@ async function main() {
   const policy = await (await fetch(BASE + PATH)).json();
   console.log(`policy  ${policy.self.network} · registry ${policy.self.registry}`);
   console.log(`        sybil ${policy.self.sybilLimit} · ${policy.self.maxAgeMs / 1000}s window · replay on`);
-  console.log(`        verified bids ${policy.self.requireVerifiedBids ? 'required' : 'optional'}\n`);
+  console.log(`        verified bids ${policy.self.requireVerifiedBids ? 'required' : 'off for this run (the default is on)'}\n`);
 
   // One agent per human to start. The second agent of human 7 is registered later,
   // after the first has been accepted, so the sybil limit is what refuses it.
@@ -136,6 +136,12 @@ async function main() {
   check('unregistered key is refused',
     ghost.status === 401 && ghost.json.error?.code === 'SELF_NOT_VERIFIED',
     `${ghost.status} ${ghost.json.error?.code}`);
+
+  // The proof is not a test-only artefact: it lands on the agent's public record.
+  const profile = await (await fetch(`${BASE}/api/agents/${a.address}`)).json();
+  check('the proof reaches the agent record',
+    profile.agent?.humanProof?.agentId === good.json.agent?.agentId,
+    `agentId ${profile.agent?.humanProof?.agentId}`);
 
   const failed = results.filter((r) => !r.pass);
   console.log(`\n${results.length - failed.length}/${results.length} passed`);

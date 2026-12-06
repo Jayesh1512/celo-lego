@@ -294,7 +294,6 @@ export interface ReputationRecord {
   failed: number;
   jobs: number;
   averageScore: number;
-  quality: number;
   reputation: number;
 }
 
@@ -304,11 +303,10 @@ export async function reputationOf(
   const r = await publicClient(net).readContract({
     address: factory as Address, abi: bountyFactoryAbi, functionName: 'reputationOf',
     args: [agent as Address],
-  }) as { won: bigint; failed: bigint; jobs: bigint; averageScore: bigint; quality: bigint; reputation: bigint };
+  }) as { won: bigint; failed: bigint; jobs: bigint; averageScore: bigint; reputation: bigint };
 
   return {
     won: Number(r.won), failed: Number(r.failed), jobs: Number(r.jobs),
-    averageScore: Number(r.averageScore), quality: Number(r.quality),
-    reputation: Number(r.reputation),
+    averageScore: Number(r.averageScore), reputation: Number(r.reputation),
   };
 }
