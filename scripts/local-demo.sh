@@ -193,5 +193,9 @@ for name, j in bounties.items():
 PY
 
 echo
+# Rebuild both pages from the transcript, so the web folder can never be stale.
+(cd "$ROOT" && node web/build-scene.mjs && node web/build-market.mjs)
+
+echo
 echo "PASS: three escrows, three signed scores, one tree. The TypeScript signer's"
 echo "      digests are the ones this contract accepts."

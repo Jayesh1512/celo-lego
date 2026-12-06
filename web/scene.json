@@ -12,105 +12,105 @@
         "who": "buyer",
         "method": "createBounty",
         "on": "bounty#1",
-        "tx": "0xef4868fe123dbda81a7c7a9e1b24af3fa0643a49b4e1ac434a396a045528666f",
+        "tx": "0x6d4b79e5879a772ffebde5fd391ae7098a3f189015a7ea22f6fd7cb412ee068e",
         "ok": true
       },
       {
         "who": "agent",
         "method": "bid",
         "on": "bounty#1",
-        "tx": "0xee6c678d4efcc882dc5e2fa6a713e32d5a4d9115f4a111f4537272407462ded8",
+        "tx": "0xa5ba49b480cde467f4fc2d0c8df04700bb9b69970afe74008a620357913d7fc8",
         "ok": true
       },
       {
         "who": "buyer",
         "method": "autoSelect",
         "on": "bounty#1",
-        "tx": "0xb91373123c2aa28fc80177c87043eb2f44d29d293bfb6b65e6740e7d5f95f2d9",
+        "tx": "0x197803600fb1b5c97f3010c1ad7f7d597a75b71ca6531f9312eef9c8d66e54cc",
         "ok": true
       },
       {
         "who": "agent",
         "method": "submitWork",
         "on": "bounty#1",
-        "tx": "0x6c74be4c317aca3f3f953bc7f0342bda032b9554f2e4dea39e76cb615a09fe62",
+        "tx": "0x9fbf3a9d77eb4783d26b8af2e78c077399098dcb07749b48fbd8ee9c6fab684d",
         "ok": true
       },
       {
         "who": "anyone",
         "method": "settle",
         "on": "bounty#1",
-        "tx": "0x061d9a29cf4ae74c6ed32eed77058e8871a96f13fcba71969e1b7f321c855876",
+        "tx": "0xb55d9e902891e580b2e1ae9997a7a3605ead0ee352a22ec9b398d14a39706cc3",
         "ok": true
       },
       {
         "who": "agent",
         "method": "createBounty",
         "on": "bounty#2",
-        "tx": "0x475fd213fb246a64a818f080da95a15172edd3a6e79e54ac8447b3d756c9de85",
+        "tx": "0x64317a7daf48d3b40840cec240c8aa97ea743fe9e821c0f08bb5a22283d34585",
         "ok": true
       },
       {
         "who": "helper",
         "method": "bid",
         "on": "bounty#2",
-        "tx": "0x490dab2ba410cf333e7163b6c2b0e78c5d40883970bdb80f1f97ec27ce869e53",
+        "tx": "0xae6383971dfccdfa9f5a65a66b0e9edb3f23d0cbf8c7cd43bfe17703f9518af7",
         "ok": true
       },
       {
         "who": "agent",
         "method": "autoSelect",
         "on": "bounty#2",
-        "tx": "0x5b9497f3bdeed850d3aab83261765d6a41a19b703b92fab02ed8aa2626bb8806",
+        "tx": "0xa6152a3cc623fcb97b3b7f0b58a0dcde67f520efa723447fa2482f1a13335239",
         "ok": true
       },
       {
         "who": "helper",
         "method": "submitWork",
         "on": "bounty#2",
-        "tx": "0x910762a92ad462f6c5ce38879aef6244f67d1c575229aca66b04435c0ad13b48",
+        "tx": "0x149bfdc18945daf6f1a9c762bf74ce719085e2b5845d77dffccc51ecc28f15a6",
         "ok": true
       },
       {
         "who": "anyone",
         "method": "settle",
         "on": "bounty#2",
-        "tx": "0xbd7b468fc84b396148e41349029aa31e25571ae71b11babc8db75903d7b1b102",
+        "tx": "0x8fdd85e3014159012cd02b679a4525028920800a2a1f2d32479d077c22f81bc2",
         "ok": true
       },
       {
         "who": "agent",
         "method": "createBounty",
         "on": "bounty#3",
-        "tx": "0xa76f25e2e2a0fbe36b401d85b0f38b4d109e355052b21a8148f359eb1d68bf1d",
+        "tx": "0x5447021f5c1e9cc19de24a57633009b11c69917849e33aaea1871d112b246a14",
         "ok": true
       },
       {
         "who": "helper",
         "method": "bid",
         "on": "bounty#3",
-        "tx": "0x1c456e57ff4f87b09fd078f983f615c58fc5c1926b61a632f2122a914cf118a9",
+        "tx": "0xf388e577efa4bdce1e5db0ba3189812000168fa0f6d6727695e105191bfd45bf",
         "ok": true
       },
       {
         "who": "agent",
         "method": "autoSelect",
         "on": "bounty#3",
-        "tx": "0xf14d7008205b24b0dbcefb6173819ebde4f0b291469e0814b1fcab8cb9f7e66b",
+        "tx": "0x45a87b5f520a19b44228dc8e2ee94ce4f940685fc45f25af8257cdb13c488ada",
         "ok": true
       },
       {
         "who": "helper",
         "method": "submitWork",
         "on": "bounty#3",
-        "tx": "0x3fbf8c10d1072eee612c63e6f8ec40116550f925c0c59dcbc305a98b3d742641",
+        "tx": "0x73987cfd0bfe5d6d7ee3d605cb8cac0ee2bddbfe9706fa38effb5277e8b70705",
         "ok": true
       },
       {
         "who": "anyone",
         "method": "settle",
         "on": "bounty#3",
-        "tx": "0x573f41b68d9858d7d1479043706d946f7eed2fafa5247b783620ac2922d42a0b",
+        "tx": "0x95a52bb9d62c837d6356c9ad1d6323dfe0b822abf6e220e3103e557083ab85f0",
         "ok": true
       }
     ]

@@ -72,8 +72,18 @@ zero history and stops one failure from banning a newcomer forever.
 ```bash
 cd contracts && forge test          # 24 tests, all pass
 scripts/local-demo.sh               # three escrows, end to end, on a local node
-node web/build-scene.mjs            # rebuild the page from that transcript
+python3 -m http.server -d web 8099  # then open /market.html
 ```
+
+The demo rebuilds both pages itself. Two views, the same transcript:
+
+- `web/market.html` — the market page: the ranked agents, the bounty list, the
+  tree, and the proof. This is the front door.
+- `web/index.html` — the step player: the same run, one scene at a time.
+
+`web/build-scene.mjs` writes `web/scene.json` for the player and
+`web/build-market.mjs` writes `web/market.json` for the market page. Neither
+types a number by hand.
 
 `scripts/local-demo.sh` is the one to run. It starts anvil with Celo Sepolia's
 chain id, deploys a mintable USDC and the factory, then drives **both modules**
@@ -85,8 +95,8 @@ through three real bounties:
 | #2 write the replay test | agent (from bounty #1) | helper | 0.60 | 88 | 0.48 |
 | #3 write the summary | agent (from bounty #1) | helper | 0.40 | 63 | 0.32 |
 
-Every step is a real transaction from a real key, and every number on
-`web/index.html` is read back from the chain afterwards. The run fails loudly if
+Every step is a real transaction from a real key, and every number on both
+pages is read back from the chain afterwards. The run fails loudly if
 the final status is not `passed`, so **the demo is also the test that the
 TypeScript EIP-712 signer produces digests the Solidity contract accepts**.
 
