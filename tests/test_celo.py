@@ -36,16 +36,18 @@ MODULE_DIRS = {
     "celo.network": "network", "celo.gas": "gas",
     "celo.attribution": "attribution", "celo.transfer": "transfer",
     "celo.token": "token", "celo.agent": "agent", "celo.x402": "x402",
-    "celo.escrow": "escrow",
 }
 
 # Modules that never touch a chain. They are held to the contract and to their
 # schemas, but not to "declares the RPC it reads", because they read none.
-OFFLINE_MODULES = {"celo.evaluator": "evaluator"}
+#
+# The bounty escrow and the work evaluator are not here on purpose: they were product
+# code, and they moved to the application in web/. This toolkit stays generic.
+OFFLINE_MODULES: dict[str, str] = {}
 
 # Modules that send transactions. Any test that executes these must run WITHOUT a
 # key in the environment, or it would spend real money.
-WRITE_MODULES = {"transfer", "token", "agent", "x402", "escrow"}
+WRITE_MODULES = {"transfer", "token", "agent", "x402"}
 
 LIVE = os.environ.get("CELO_LIVE") == "1"
 

@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
-# Prove the whole loop on a throwaway Celo-Sepolia-shaped node.
+# Prove the whole product on a throwaway Celo-Sepolia-shaped node.
 #
 #   scripts/local-demo.sh
 #
-# Starts anvil, deploys the contracts with a mintable USDC, then drives both
-# modules through three real bounties: a buyer's bounty, and the two sub-bounties its winner
-# paid for out of the earnings. Every step is a real transaction from a real key.
-# Writes the transcript to .loops-notes/e2e.json so the web scene is built from it.
+# Starts anvil, deploys the contracts with a mintable USDC, boots the Next.js app and
+# drives the real HTTP API through three bounties: a buyer's task, and two sub-bounties
+# its winner pays for out of the earnings. Every step is a real transaction from a real
+# key, signed by the app, tagged for attribution.
 #
-# No mainnet key is read and nothing here touches a public network.
+# Writes the transcript to .loops-notes/e2e.json. No mainnet key is read.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 PORT="${PORT:-8545}"
+APP_PORT="${APP_PORT:-3100}"
 RPC="http://127.0.0.1:$PORT"
-CHAIN_ID=11142220   # Celo Sepolia's id, so the modules take their "testnet" path
+APP_URL="http://127.0.0.1:$APP_PORT"
+CHAIN_ID=11142220   # Celo Sepolia's id, so the app takes its "testnet" path
 NOTES="$ROOT/.loops-notes"
 mkdir -p "$NOTES"
 
-cleanup() { [[ -n "${ANVIL_PID:-}" ]] && kill "$ANVIL_PID" 2>/dev/null || true; }
+cleanup() {
+  if [[ "${KEEP:-0}" == "1" ]]; then
+    echo "keeping anvil on $RPC and the app on $APP_URL (KEEP=1)"
+    return
+  fi
+  lsof -ti:"$APP_PORT" 2>/dev/null | xargs kill -9 2>/dev/null || true
+  [[ -n "${APP_PID:-}" ]] && kill "$APP_PID" 2>/dev/null || true
+  [[ -n "${ANVIL_PID:-}" ]] && kill "$ANVIL_PID" 2>/dev/null || true
+}
 trap cleanup EXIT
 
 pkill -f "anvil --chain-id $CHAIN_ID --port $PORT" 2>/dev/null || true
+lsof -ti:"$APP_PORT" 2>/dev/null | xargs kill -9 2>/dev/null || true
 sleep 1
 anvil --chain-id "$CHAIN_ID" --port "$PORT" >"$NOTES/anvil.log" 2>&1 &
 ANVIL_PID=$!
@@ -61,74 +72,86 @@ echo "  factory $FACTORY"
 
 export CELO_NETWORK=testnet CELO_RPC_URL_TESTNET="$RPC"
 export BOUNTY_FACTORY_TESTNET="$FACTORY"
+export BOUNTY_TOKEN="$TOKEN"
 export BOUNTY_EVALUATOR="$EVALUATOR"
 export CELO_ATTRIBUTION_TAG="${CELO_ATTRIBUTION_TAG:-celo_d81fe0631c2d}"
-export LEGO_LOG_LEVEL=error
 
-ESCROW_MOD="$ROOT/modules/escrow/dist/main.js"
-EVAL_MOD="$ROOT/modules/evaluator/dist/main.js"
+# Three roles on the demo server. In production each participant signs for itself.
+export BUYER_PRIVATE_KEY="$BUYER_KEY"
+export AGENT_PRIVATE_KEY="$AGENT_KEY"
+export HELPER_PRIVATE_KEY="$HELPER_KEY"
+export EVALUATOR_PRIVATE_KEY="$DEPLOYER"
+export BOUNTY_DATA_DIR="$NOTES/data"
 
-# call <module-js> <module-id> <op> <input-json> <private-key>
-call() {
-  local js="$1" mod="$2" op="$3" input="$4" key="$5" req
-  req="$(jq -nc --arg m "$mod" --arg o "$op" --argjson i "$input" \
-        '{moduleId:$m, op:$o, input:$i}')"
-  CELO_PRIVATE_KEY="$key" node "$js" <<<"$req"
-}
+echo "building the app..."
+(cd web && npm run build >/dev/null)
 
-escrow() { call "$ESCROW_MOD" celo.escrow "$1" "$2" "$3"; }
-judge()  { call "$EVAL_MOD" celo.evaluator "$1" "$2" "$DEPLOYER"; }
+echo "starting the app on $APP_URL..."
+(cd web && npm run start -- -p "$APP_PORT" >"$NOTES/app.log" 2>&1) &
+APP_PID=$!
+
+for _ in $(seq 1 80); do
+  curl -sf "$APP_URL/api/bounties" >/dev/null 2>&1 && break
+  sleep 0.25
+done
+curl -sf "$APP_URL/api/bounties" >/dev/null || { echo "the app did not start"; tail -20 "$NOTES/app.log"; exit 1; }
 
 step() { # step <label> <json> <file>
   echo "$2" >"$NOTES/.step.json"
-  if ! jq -e '.status=="ok"' "$NOTES/.step.json" >/dev/null; then
-    echo "  $1 failed:"; jq -c '.' "$NOTES/.step.json"; exit 1
+  if ! jq -e '.status=="ok"' "$NOTES/.step.json" >/dev/null 2>&1; then
+    echo "  $1 failed:"; jq -c '.' "$NOTES/.step.json" 2>/dev/null || cat "$NOTES/.step.json"; exit 1
   fi
   echo "  $1 ok"
-  jq '.output' "$NOTES/.step.json" >"$3"
+  jq "${4:-.}" "$NOTES/.step.json" >"$3"
 }
 
-# run_bounty <prefix> <parent-bounty-id> <task> <budget> <pass-score> <buyer-key> <worker-key> <evidence-json>
-run_bounty() {
-  local p="$1" parent="$2" task="$3" budget="$4" pass="$5" bkey="$6" wkey="$7" evidence="$8"
+api() { # api <method> <path> [json]
+  if [[ -n "${3:-}" ]]; then
+    curl -sS -X "$1" "$APP_URL$2" -H 'content-type: application/json' -d "$3"
+  else
+    curl -sS -X "$1" "$APP_URL$2"
+  fi
+}
 
-  step "post" "$(escrow post "$(jq -nc --arg t "$task" --arg tok "$TOKEN" --argjson p "$parent" --argjson ps "$pass" \
-    '{task:$t,budgetUsdc:"'"$budget"'",bidMinutes:1,workMinutes:30,settleMinutes:30,passScore:$ps,token:$tok,parentBountyId:$p}')" \
-    "$bkey")" "$NOTES/$p-post.json"
+: >"$NOTES/.bounties"
+
+# run_bounty <prefix> <parent-id> <task> <budget> <pass> <payer> <bid-actor> <assign-actor> <evidence-json>
+run_bounty() {
+  local p="$1" parent="$2" task="$3" budget="$4" pass="$5"
+  local payer="$6" bidder="$7" assigner="$8" evidence="$9"
+
+  step "post" "$(api POST /api/bounties "$(jq -nc --arg t "$task" --arg b "$budget" --argjson ps "$pass" \
+    --argjson parent "$parent" --arg payer "$payer" \
+    '{task:$t,budgetUsdc:$b,bidMinutes:60,workMinutes:120,settleMinutes:60,passScore:$ps,parentBountyId:$parent,payer:$payer}')")" \
+    "$NOTES/$p-post.json" '.bounty'
   local esc bounty
   esc="$(jq -r .escrow "$NOTES/$p-post.json")"
   bounty="$(jq -r .bountyId "$NOTES/$p-post.json")"
 
-  step "bid" "$(escrow bid "$(jq -nc --arg e "$esc" --arg b "$(python3 -c "print(f'{float($budget)*0.8:.2f}')")" \
-    '{escrow:$e,amountUsdc:$b}')" "$wkey")" "$NOTES/$p-bid.json"
+  step "bid" "$(api POST "/api/bounties/$esc/bid" "$(jq -nc --arg a "$(python3 -c "print(f'{float($budget)*0.8:.2f}')")" --arg actor "$bidder" \
+    '{amountUsdc:$a,actor:$actor}')")" "$NOTES/$p-bid.json"
 
-  cast rpc evm_increaseTime 90 --rpc-url "$RPC" >/dev/null
-  cast rpc evm_mine --rpc-url "$RPC" >/dev/null
-  step "assign" "$(escrow assign "$(jq -nc --arg e "$esc" '{escrow:$e}')" "$bkey")" "$NOTES/$p-assign.json"
+  # The buyer of this task picks the winner by hand.
+  local winner
+  if [[ "$bidder" == "helper" ]]; then winner="$HELPER"; else winner="$AGENT"; fi
+  step "assign" "$(api POST "/api/bounties/$esc/assign" "$(jq -nc --arg a "$winner" --arg actor "$assigner" \
+    '{agent:$a,actor:$actor}')")" "$NOTES/$p-assign.json"
 
-  step "hash" "$(judge hash "$(jq -nc --argjson ev "$evidence" '{evidence:$ev}')")" "$NOTES/$p-hash.json"
-  local wh score sig nonce deadline
-  wh="$(jq -r .workHash "$NOTES/$p-hash.json")"
+  step "submit" "$(api POST "/api/bounties/$esc/submit" "$(jq -nc --argjson ev "$evidence" --arg actor "$bidder" \
+    '{evidence:$ev,actor:$actor}')")" "$NOTES/$p-submit.json"
 
-  step "submit" "$(escrow submit "$(jq -nc --arg e "$esc" --arg w "$wh" '{escrow:$e,workHash:$w}')" \
-    "$wkey")" "$NOTES/$p-submit.json"
-
-  step "evaluate" "$(judge run "$(jq -nc --arg t "$task" --argjson ev "$evidence" '{task:$t,evidence:$ev}')")" \
-    "$NOTES/$p-evaluate.json"
+  step "evaluate" "$(api POST "/api/bounties/$esc/evaluate" '{}')" "$NOTES/$p-evaluate.json" '.evaluation'
+  local score nonce deadline sig
   score="$(jq -r .score "$NOTES/$p-evaluate.json")"
+  nonce="$(jq -r .nonce "$NOTES/$p-evaluate.json")"
+  deadline="$(jq -r .deadline "$NOTES/$p-evaluate.json")"
+  sig="$(jq -r .signature "$NOTES/$p-evaluate.json")"
 
-  nonce="$(python3 -c 'import time;print(int(time.time()*1000))')"
-  deadline="$(python3 -c 'import time;print(int(time.time())+3600)')"
-  step "sign" "$(judge sign "$(jq -nc --argjson j "$bounty" --arg e "$esc" --arg w "$wh" \
-    --argjson s "$score" --arg n "$nonce" --argjson d "$deadline" \
-    '{bountyId:$j,escrow:$e,workHash:$w,score:$s,nonce:$n,deadline:$d}')")" "$NOTES/$p-sign.json"
-  sig="$(jq -r .signature "$NOTES/$p-sign.json")"
+  step "settle" "$(api POST "/api/bounties/$esc/settle" "$(jq -nc --argjson s "$score" --arg n "$nonce" \
+    --argjson d "$deadline" --arg sig "$sig" --arg actor "$assigner" \
+    '{score:$s,nonce:$n,deadline:$d,signature:$sig,actor:$actor}')")" "$NOTES/$p-settle.json"
 
-  step "settle" "$(escrow settle "$(jq -nc --arg e "$esc" --argjson s "$score" --arg n "$nonce" \
-    --argjson d "$deadline" --arg sig "$sig" \
-    '{escrow:$e,score:$s,nonce:$n,deadline:$d,signature:$sig}')" "$bkey")" "$NOTES/$p-settle.json"
-
-  step "read" "$(escrow run "$(jq -nc --arg e "$esc" '{escrow:$e}')" "$bkey")" "$NOTES/$p-read.json"
+  step "read" "$(api GET "/api/bounties/$esc")" "$NOTES/$p-read.json" '.bounty'
 
   local status; status="$(jq -r .status "$NOTES/$p-read.json")"
   [[ "$status" == "passed" ]] || { echo "expected passed for $p, got $status"; exit 1; }
@@ -136,21 +159,19 @@ run_bounty() {
     >>"$NOTES/.bounties"
 }
 
-: >"$NOTES/.bounties"
-
 echo
-echo "1/3 the buyer posts a bounty"
+echo "1/3 the buyer allocates a task and funds its escrow"
 ROOT_TASK="Audit the BountyEscrow contract for reentrancy and report the guard you found."
 ROOT_EVIDENCE="$(jq -nc '{
   summary: "Audit of BountyEscrow: I reviewed the reentrancy surface and the whole settlement path. This report covers what I checked and what I could not break. The contract has no owner, no admin and no sweep, so the only exits are a signed score and a refund to the buyer. settle() is wrapped in nonReentrant and it writes nonceUsed[nonce] before any transfer, so a replayed signature cannot be used twice. initialize() refuses the bounty unless the token balance already equals the budget, which blocks an unfunded escrow. submitWork() is bound to the assigned winner and refuses a zero hash. I found no path where a caller can move funds to itself. forge test: 24 tests passed, including the replay and double-settle cases.",
   commit: "a1b2c3d",
   url: "https://github.com/Jayesh1512/celo-lego/pull/1"
 }')"
-run_bounty root 0 "$ROOT_TASK" 2.50 70 "$BUYER_KEY" "$AGENT_KEY" "$ROOT_EVIDENCE"
+run_bounty root 0 "$ROOT_TASK" 2.50 70 buyer agent buyer "$ROOT_EVIDENCE"
 ROOT_ID="$(awk -F'|' '$1=="root"{print $2}' "$NOTES/.bounties")"
 
 echo
-echo "2/3 the winning agent pays a helper out of its earnings (sub-bounty)"
+echo "2/3 the winning agent hires a helper from its earnings (sub-bounty)"
 SUB_TASK="Write the forge test that proves a used nonce cannot settle twice."
 SUB_EVIDENCE="$(jq -nc '{
   summary: "Added test_settle_rejects_a_replayed_signature to AgentBounty.t.sol. It signs one settlement, settles, then re-submits the same signature and expects a revert. The test also proves the second call cannot pay twice by asserting the winner balance is unchanged. forge test: 25 tests passed, the new one included. Difference is 34 lines in one file.",
@@ -158,7 +179,7 @@ SUB_EVIDENCE="$(jq -nc '{
   diff: "test/AgentBounty.t.sol | 34 ++++++++++++++++++++++++++++++++",
   url: "https://github.com/Jayesh1512/celo-lego/pull/2"
 }')"
-run_bounty sub1 "$ROOT_ID" "$SUB_TASK" 0.60 70 "$AGENT_KEY" "$HELPER_KEY" "$SUB_EVIDENCE"
+run_bounty sub1 "$ROOT_ID" "$SUB_TASK" 0.60 70 agent helper agent "$SUB_EVIDENCE"
 
 echo
 echo "3/3 the same agent pays a second helper (another sub-bounty)"
@@ -168,15 +189,15 @@ SUB2_EVIDENCE="$(jq -nc '{
   commit: "c4d2a88",
   url: "https://github.com/Jayesh1512/celo-lego/pull/3"
 }')"
-run_bounty sub2 "$ROOT_ID" "$SUB2_TASK" 0.40 60 "$AGENT_KEY" "$HELPER_KEY" "$SUB2_EVIDENCE"
+run_bounty sub2 "$ROOT_ID" "$SUB2_TASK" 0.40 60 agent helper agent "$SUB2_EVIDENCE"
 
 echo
-python3 - "$NOTES" "$CHAIN_ID" "$FACTORY" "$TOKEN" "$BUYER" "$AGENT" "$HELPER" "$EVALUATOR" "$RPC" <<'PY'
+python3 - "$NOTES" "$CHAIN_ID" "$FACTORY" "$TOKEN" "$BUYER" "$AGENT" "$HELPER" "$EVALUATOR" "$RPC" "$APP_URL" <<'PY'
 import json, os, sys
-notes, chain, factory, token, buyer, agent, helper, evaluator, rpc = sys.argv[1:]
+notes, chain, factory, token, buyer, agent, helper, evaluator, rpc, app = sys.argv[1:]
 def load(name):
     with open(os.path.join(notes, name)) as f: return json.load(f)
-ops = ["post","bid","assign","hash","submit","evaluate","sign","settle","read"]
+ops = ["post","bid","assign","submit","evaluate","settle","read"]
 bounties = {}
 for line in open(os.path.join(notes, ".bounties")):
     prefix, bounty_id, escrow, score, bid, status = line.strip().split("|")
@@ -184,7 +205,7 @@ for line in open(os.path.join(notes, ".bounties")):
                     "bid": bid, "status": status,
                     "steps": {op: load(f"{prefix}-{op}.json") for op in ops}}
 with open(os.path.join(notes, "e2e.json"), "w") as f:
-    json.dump({"network": f"anvil {chain}", "rpc": rpc, "chainId": int(chain),
+    json.dump({"network": f"anvil {chain}", "rpc": rpc, "app": app, "chainId": int(chain),
                "factory": factory, "token": token, "buyer": buyer, "agent": agent,
                "helper": helper, "evaluator": evaluator, "bounties": bounties}, f, indent=2)
 print("transcript: .loops-notes/e2e.json")
@@ -193,9 +214,5 @@ for name, j in bounties.items():
 PY
 
 echo
-# Rebuild both pages from the transcript, so the web folder can never be stale.
-(cd "$ROOT" && node web/build-scene.mjs && node web/build-market.mjs)
-
-echo
-echo "PASS: three escrows, three signed scores, one tree. The TypeScript signer's"
-echo "      digests are the ones this contract accepts."
+echo "PASS: three escrows, three signed scores, one tree."
+echo "      Run with KEEP=1 to leave anvil and the app up at $APP_URL."

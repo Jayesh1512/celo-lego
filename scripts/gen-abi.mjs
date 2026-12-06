@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-// Regenerate the escrow module's ABI from the compiled contracts.
+// Regenerate the app's ABI from the compiled contracts.
 // Run after `forge build` in contracts/: node scripts/gen-abi.mjs
+//
+// The ABI lives with the application, not with the celo-lego toolkit: the toolkit
+// knows Celo, the application knows its own contracts.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const read = (p) => JSON.parse(readFileSync(p, "utf8")).abi;
@@ -17,5 +20,5 @@ export const erc20Abi = [
   { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
 ] as const;
 `;
-writeFileSync("modules/escrow/src/abi.ts", out);
-console.log("wrote modules/escrow/src/abi.ts");
+writeFileSync("web/src/lib/chain/abi.ts", out);
+console.log("wrote web/src/lib/chain/abi.ts");

@@ -455,6 +455,26 @@ packages anywhere.
 
 ---
 
+## This repository also ships a product
+
+**AgentBounty** is a bounty market built on this contract: one escrow per task,
+on-chain bids, a signed score from an outside evaluator, and payment only on a pass.
+
+It is a separate layer. The bounty logic lives in `web/` (a Next.js application),
+never in `modules/`. The ten modules under `modules/` stay generic Celo primitives,
+and the app imports them as ordinary code. That split is the point: the toolkit has
+no idea a bounty exists, so it stays reusable.
+
+```bash
+cd contracts && forge test        # 24 tests
+scripts/local-demo.sh             # boots the app and drives a full market locally
+cd web && npm run dev             # http://localhost:3000
+```
+
+Read `docs/AGENTBOUNTY.md` for the flow, the contract guarantees and the rubric.
+
+---
+
 Not affiliated with, endorsed by, or connected to the LEGO Group. "Lego" here is
 used in its plain-English sense of interlocking parts, and the project is
 unrelated to the toy company.

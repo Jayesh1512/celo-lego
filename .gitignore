@@ -5,7 +5,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# Hire Tree working files
+# working files
 .loops-notes/
 .agents/
 .claude/
@@ -13,3 +13,5 @@ contracts/out/
 contracts/cache/
 contracts/broadcast/
 .env
+.next/
+.data/
