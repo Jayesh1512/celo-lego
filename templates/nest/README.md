@@ -17,23 +17,23 @@ Measured on an M-series Mac, same trivial work, median of 12 runs:
 
 | Implementation | Per call | Dependencies | Build step |
 |---|---|---|---|
-| NestJS standalone | **140 ms** | 17 MB `node_modules` | yes (`tsc`) |
+| NestJS standalone | **~130 ms** | 17 MB `node_modules` | yes (`tsc`) |
 | plain Node | 40 ms | none | none |
 | Bun | 15 ms | none | none |
 
-NestJS costs about **+100 ms per call, 3.5x plain Node**, because the container is
+NestJS costs about **+90 ms per call, ~3.3x plain Node**, because the container is
 bootstrapped and torn down for every single invocation.
 
 That fixed cost matters in proportion to how long your module actually works:
 
 | Module's own work | NestJS overhead | Total ratio |
 |---|---|---|
-| 10 ms (a transform) | +100 ms | **11x slower** |
-| 1 s (a network call) | +100 ms | 10% slower |
-| 5 s (an LLM call) | +100 ms | 2% slower |
+| 10 ms (a transform) | +90 ms | **~10x slower** |
+| 1 s (a network call) | +90 ms | 9% slower |
+| 5 s (an LLM call) | +90 ms | 2% slower |
 
 So: for heavy modules — LLM calls, crawls, enrichment — NestJS is nearly free. For a
-20-step graph of trivial transforms it turns 0.8 s of overhead into 2.8 s.
+20-step graph of trivial transforms it turns 0.8 s of overhead into 2.6 s.
 
 ## Build required
 

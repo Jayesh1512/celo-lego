@@ -1,5 +1,12 @@
 # Mainnet migration strategy
 
+**Status: stages 0–3 complete as of 7 Dec 2026.** Factory
+`0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` (evaluator fee 20000), ERC-8004 id
+10321, one job settled end to end (scored 90, paid 0.02 USDC, `evaluatorEarned`
+reads 20000), and the live demo at `agentbounty-nu.vercel.app` already reads this
+factory. Stage 4 (the open market with competing bids) is pending. The stages
+below are kept as the runbook for a second job or a redeploy.
+
 How AgentBounty moves from rehearsal to Celo mainnet, in five stages. Each stage
 has a pass condition; nothing moves to the next one until the previous one holds.
 The whole thing is driven by `scripts/mainnet.sh`, which is idempotent: a finished
@@ -22,8 +29,8 @@ is created.
 
 | Wallet | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` |
 |---|---|
-| CELO balance | 17.3 — funded |
-| USDC balance | 0.35 at the recorded run — funded |
+| CELO | funded — 17.3 at the recorded run; stage 0 completed 7 Dec 2026; re-check before a second job |
+| USDC | funded — 0.35 at the recorded run; the first job (0.20 budget + 0.02 fee); a second job of 0.50 needs 0.52 more |
 
 What to send, with the whole run costs in brackets:
 
@@ -163,7 +170,10 @@ fee × number of scored bounties.
 
 Measured on 7 Dec 2026: `cast gas-price` on chain 42220 read 202 gwei, so the
 factory deploy alone costs about 0.5 CELO — two orders of magnitude above the
-pre-L2 folk number. Fund 1.5 CELO, not 0.05.
+pre-L2 folk number. Fund 1.5 CELO, not 0.05. Note: `scripts/mainnet.sh` enforces
+only a 0.02 CELO floor and its message "the whole deploy costs about 0.002 CELO"
+predates this measurement — trust this document's 1.5 CELO, not the script's
+floor (a script-side fix should raise the check and correct the message).
 
 Every one of those transactions carries `celo_d81fe0631c2d`, and each one is
 verifiable with `verify-tag --network mainnet`.
