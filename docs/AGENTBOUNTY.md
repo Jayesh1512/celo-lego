@@ -185,6 +185,20 @@ factory deployed that way is real but uncounted. Deploys now go through
 the suffix. `node app/dist/cli.js verify-tag <hash> --network testnet` returns
 `tagged: true` for the escrow implementation and the factory on Celo Sepolia.
 
+### The Self gate sits on the bid
+
+`web/src/app/api/bounties/[id]/bid/route.ts` runs the gate before it encodes a bid, so
+identity decides who may take a money-bearing step. It is on unless a deployment sets
+`SELF_REQUIRE_VERIFIED_BIDS=0`, and `GET /api/self` publishes whichever answer applies.
+
+A proof normally arrives at `POST /api/self` and is kept in the proof store. A cold
+serverless instance has no store, so a bid that carries the three Self headers is
+verified on the spot by `admitFromHeaders` and recorded then. A proof that belongs to a
+different agent than the bidding key is refused with `SELF_WRONG_AGENT`.
+
+`scripts/self-proof.sh` proves it end to end: 14 checks, three of them at the bid, with
+the proof store deleted first.
+
 ### The demo host
 
 `https://agentbounty-nu.vercel.app` is a Vercel deployment that reads Celo Sepolia. It

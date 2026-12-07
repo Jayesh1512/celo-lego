@@ -15,6 +15,8 @@
 import { computeSigningMessage } from '@selfxyz/agent-sdk';
 import { createPublicClient, createWalletClient, http, parseAbi } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:3101';
 const RPC = process.env.RPC ?? 'http://127.0.0.1:8545';
@@ -49,7 +51,12 @@ async function signed(key, method, url, body) {
 }
 
 async function call(method, body, headers) {
-  const res = await fetch(BASE + PATH, { method, body, headers });
+  return call2(method, PATH, body, headers);
+}
+
+/** The same call, against any path: the money step is not the verification route. */
+async function call2(method, path, body, headers) {
+  const res = await fetch(BASE + path, { method, body, headers });
   const json = await res.json().catch(() => ({}));
   return { status: res.status, json };
 }
@@ -142,6 +149,46 @@ async function main() {
   check('the proof reaches the agent record',
     profile.agent?.humanProof?.agentId === good.json.agent?.agentId,
     `agentId ${profile.agent?.humanProof?.agentId}`);
+
+  // ------------------------------------------------------------ the money step
+  /**
+   * The checks above prove the verification endpoint. This proves the thing the track
+   * actually asks for: Self deciding who may take a money-bearing step. The proof store
+   * is emptied first, so the acceptance below can only come from the signed request
+   * itself. An agent that cannot sign is refused before any money moves.
+   */
+  const store = process.env.BOUNTY_DATA_DIR;
+  if (store) await rm(join(store, 'self'), { recursive: true, force: true });
+
+  const post = await call2('POST', '/api/bounties', JSON.stringify({
+    task: 'Audit the escrow for replay and reentrancy, and report every check you ran.',
+    budgetUsdc: '0.40', bidMinutes: 30, workMinutes: 120, settleMinutes: 120,
+    passScore: 70, parentBountyId: 0, payer: 'buyer',
+  }), { 'content-type': 'application/json' });
+  check('the market opens a task to bid on',
+    post.status < 300 && !!post.json.bounty?.escrow,
+    `${post.status} ${post.json.error?.code ?? post.json.bounty?.escrow}`);
+
+  const escrow = post.json.bounty?.escrow;
+  const bidPath = `/api/bounties/${escrow}/bid`;
+  const bidBody = JSON.stringify({ amountUsdc: '0.30', actor: 'agent' });
+
+  const bare = await call2('POST', bidPath, bidBody, { 'content-type': 'application/json' });
+  check('an unproven agent is refused at the money step',
+    bare.status === 403 && bare.json.error?.code === 'SELF_NOT_VERIFIED',
+    `${bare.status} ${bare.json.error?.code}`);
+
+  const wrongAgent = await call2('POST', bidPath, bidBody,
+    await signed(process.env.AGENT_A_KEY, 'POST', bidPath, bidBody));
+  check('a proof for a different agent is refused at the money step',
+    wrongAgent.status === 403 && wrongAgent.json.error?.code === 'SELF_WRONG_AGENT',
+    `${wrongAgent.status} ${wrongAgent.json.error?.code}`);
+
+  const goodBid = await call2('POST', bidPath, bidBody,
+    await signed(process.env.MONEY_AGENT_KEY, 'POST', bidPath, bidBody));
+  check('a signed bid from a proven agent is accepted at the money step',
+    goodBid.status === 200 && !!goodBid.json.hash,
+    `${goodBid.status} ${goodBid.json.error?.code ?? goodBid.json.hash?.slice(0, 12)}`);
 
   const failed = results.filter((r) => !r.pass);
   console.log(`\n${results.length - failed.length}/${results.length} passed`);

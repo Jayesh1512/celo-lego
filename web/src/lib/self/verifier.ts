@@ -213,6 +213,44 @@ export async function proofsFor(addresses: string[]): Promise<Record<string, Hum
 }
 
 /**
+ * The gate at a money step, with the signed request in hand.
+ *
+ * `requireVerifiedBidder` reads the proof store, which is a file and therefore may be
+ * absent on a cold serverless instance. This closes that hole honestly: when the bid
+ * itself carries the three Self headers, the proof is verified here and recorded, so a
+ * verified agent is served and an unverified one is still refused. It also refuses a
+ * proof that belongs to a different agent than the bidding key.
+ *
+ * Returns the proof, or null when the request carries no signature at all.
+ */
+export async function admitFromHeaders(input: {
+  address: string; headers: Headers; method: string; path: string; rawBody: string;
+}): Promise<HumanProof | null> {
+  const signature = input.headers.get('x-self-agent-signature');
+  const timestamp = input.headers.get('x-self-agent-timestamp');
+  if (!signature || !timestamp) return null;
+  if (await signatureSeen(signature)) {
+    throw new AppError('SELF_REPLAY', 'this signature has already been used', 401);
+  }
+
+  const result = await verifyRequest({
+    signature, timestamp,
+    keytype: input.headers.get('x-self-agent-keytype'),
+    agentKey: input.headers.get('x-self-agent-key'),
+    method: input.method,
+    url: input.path,
+    body: input.rawBody,
+  });
+  if (!result.valid) throw rejectWith(result);
+  if (result.agentAddress.toLowerCase() !== input.address.toLowerCase()) {
+    throw new AppError('SELF_WRONG_AGENT',
+      'the Self proof belongs to a different agent than the key that signs this bid', 403);
+  }
+  await rememberSignature(signature, result.agentAddress);
+  return rememberProof(result);
+}
+
+/**
  * The gate that matters: when it is on, only an address with a fresh Self proof may
  * take money-bearing steps, and the market says so in the refusal.
  */

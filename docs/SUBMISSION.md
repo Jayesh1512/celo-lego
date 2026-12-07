@@ -204,12 +204,30 @@ exists but a secret or an account is missing. Not built means it is not there.
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Agent registered with Self Agent ID on Celo mainnet | **blocked** — needs one passport scan | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 10/10 against `MockSelfRegistry` |
-| One x402 payment through Celo's facilitator | **blocked** — no USDC on the signing key | `modules/x402/` pays a 402 quote; no task has spent it |
-| Identity changes what the product does | **met** | `web/src/app/api/bounties/[id]/bid/route.ts` refuses an unproven signer before the bid; `requireVerifiedBidder` |
-| Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both refusals and both acceptances |
+| Agent registered with Self Agent ID on Celo mainnet | **blocked** — needs one passport scan | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14 against `MockSelfRegistry` |
+| One x402 payment through Celo's facilitator | **blocked** — needs a facilitator key, or a third-party seller to pay | see "The x402 payment" below |
+| Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
+| Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |
 | ERC-8004 identity | **met on Sepolia, mainnet blocked** | agent id **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; `fleet.mjs identity` does it tagged on mainnet |
 | Public X post | **blocked** — a team account | — |
+
+#### The x402 payment
+
+A **buyer** needs no facilitator key and no native gas: it signs an EIP-3009
+authorisation, and the **seller's** facilitator verifies and settles it. So the missing
+piece is not a key for `modules/x402` — it is a seller. Two ways to close it, both
+needing one thing from a human:
+
+- add a seller route to this market, charging x402 for a bid, with `payTo` at our wallet.
+  That needs an `X402_API_KEY` from https://x402.celo.org, created by connecting a wallet
+  and signing a message. The buyer wallet then needs testnet USDC (free from
+  https://faucet.circle.com). This is the stronger entry: identity gates who may bid, and
+  x402 is how the bid is paid for.
+- or pay an existing x402 seller and record the `payment-response` hash.
+
+`modules/x402` is a built buyer, not a stub. Its comment said it used the hosted
+facilitator, which was wrong for a buyer, and that is now corrected, along with the
+`X402_FACILITATOR` constant that named a seller endpoint with no seller in the repo.
 
 ### Altana Smart Agentic Wallets
 

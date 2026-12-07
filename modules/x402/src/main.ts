@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 /**
- * Celo x402 Payer — Calls an x402-protected URL and pays for it automatically in stablecoins, using the hosted Celo facilitator.
+ * Celo x402 Payer — Calls an x402-protected URL and pays for it automatically in
+ * stablecoins, using the x402 `exact` scheme on Celo.
+ *
+ * This module is a BUYER. A buyer needs no facilitator API key and no native gas: it
+ * signs an EIP-3009 authorisation (or a Permit2 permit) and the SELLER's facilitator
+ * verifies and settles it. The facilitator URL therefore belongs to a seller, and this
+ * module does not call it — see `X402_FACILITATOR` in `network.ts`.
  *
  * THE BOUNDARY. Reads one JSON request on stdin, dispatches by op, writes one JSON
  * response on stdout. Spec: lego spec/CONTRACT.md. No domain logic here.

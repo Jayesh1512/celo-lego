@@ -80,13 +80,15 @@ export SELF_NETWORK=testnet
 export SELF_REGISTRY_ADDRESS="$REGISTRY"
 export SELF_RPC_URL="$RPC"
 export SELF_SYBIL_LIMIT=1
-export SELF_REQUIRE_VERIFIED_BIDS=0
+# Deliberately not set: the shipped default is strict, and this run must prove that
+# default. A deployment without passports opts out with SELF_REQUIRE_VERIFIED_BIDS=0
+# and says so in GET /api/self.
 export BOUNTY_DATA_DIR="$NOTES/self-data"
 export CELO_NETWORK=testnet CELO_RPC_URL_TESTNET="$RPC"
 export BOUNTY_FACTORY_TESTNET="$FACTORY"
 export BOUNTY_TOKEN="$TOKEN"
 export BOUNTY_EVALUATOR="$EVALUATOR"
-export BUYER_PRIVATE_KEY="$A_KEY" AGENT_PRIVATE_KEY="$B_KEY" HELPER_PRIVATE_KEY="$C_KEY"
+export BUYER_PRIVATE_KEY="$A_KEY" AGENT_PRIVATE_KEY="$C_KEY" HELPER_PRIVATE_KEY="$C_KEY"
 export EVALUATOR_PRIVATE_KEY="$DEPLOYER"
 
 echo "building the app..."
@@ -103,6 +105,7 @@ curl -fsS "$BASE/api/self" >/dev/null || { echo "app did not start"; tail -20 "$
 
 echo
 AGENT_A_KEY="$A_KEY" AGENT_B_KEY="$B_KEY" AGENT_C_KEY="$C_KEY" \
+MONEY_AGENT_KEY="$C_KEY" \
 UNREGISTERED_KEY="$D_KEY" EVALUATOR_KEY="$DEPLOYER" \
 BASE="$BASE" RPC="$RPC" REGISTRY="$REGISTRY" \
   node web/scripts/self-checks.mjs

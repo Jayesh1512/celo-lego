@@ -67,6 +67,14 @@ export const CONTRACTS: Record<NetworkName, Record<string, string | null>> = {
   },
 };
 
+/**
+ * The hosted Celo facilitator, for a SELLER that charges for its own API.
+ *
+ * A seller points an x402 resource server here and authenticates with an `X-API-Key`
+ * from https://x402.celo.org. A buyer does not: it signs a payment and the seller's
+ * facilitator settles it, so `SdkX402Payer` never reads this. Declared once here so a
+ * seller-side module can import it rather than hardcoding the host.
+ */
 export const X402_FACILITATOR: Record<NetworkName, string> = {
   mainnet: 'https://api.x402.celo.org',
   testnet: 'https://api.x402.sepolia.celo.org',

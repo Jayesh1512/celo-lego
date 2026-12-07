@@ -107,7 +107,10 @@ Named plainly, because a judge should not have to find it.
   score is zero until that key is funded.
 - **No Self `agentId`.** The signature scheme, the address recovery, the durable replay
   store and the refusal codes are production code, proven against `MockSelfRegistry`;
-  a real id needs a passport scan.
+  a real id needs a passport scan. The gate itself is the default path now and it is
+  enforced on the bid, which is a money-bearing step: `scripts/self-proof.sh` runs 14
+  checks, three of them on the bid route, and empties the proof store first so the
+  acceptance can only come from the signed request.
 - **No x402 transfer.** The `celo.x402` module pays a 402 quote through the Celo
   facilitator, but no task has used it, so there is no hash to submit.
 - **The fleet run is a simulation.** Twenty-four keys bidding on thirty tasks one script
