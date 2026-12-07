@@ -108,18 +108,19 @@ Published by `scripts/deploy-demo.sh`.
 | Field | Value |
 |---|---|
 | Agent wallet | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` — the ERC-8004 owner on Celo mainnet; it signs through `CELO_PRIVATE_KEY` |
-| Team contacts | **ASK** — name, email, Telegram, X |
-| Region | **ASK** |
-| Payout wallet on Celo | **ASK** |
+| Team contacts | Jayesh Shete · jayeshshete1512@gmail.com · Telegram `@Jayesh_Shete` · X [@noob_jys](https://x.com/noob_jys) |
+| Region | India |
+| Payout wallet on Celo | `0xd995c4a20295f39201AE313ecB8F3BDD9ECd3621` |
 | ERC-8004 agent ID | **10321 on Celo mainnet** (also 1251 on Celo Sepolia); minted tagged via `fleet.mjs identity` |
 | Self Agent ID | **none yet** — no Self id exists. **1251 is the ERC-8004 id on Celo Sepolia**, a different registry; `agent-api.self.xyz/api/agent/info/11142220/1251` answers "Agent not found". The mainnet registration session is open and needs one passport scan. The verifier, the bid gate, the sybil limit and the replay store are production code, proven by 14 signed checks in `scripts/self-proof.sh`. |
 | Attribution tag | celo_d81fe0631c2d |
 | x402 PayTo address | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` — seller route `GET /api/x402/agents`, 0.01 USDC; one payment settled on mainnet, tx [`0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66) |
-| Named user | **ASK** — who uses it, the job it does for them, where volume came from |
+| Named user | Jayesh Shete runs a one-person company whose workers are agents. He allocates a task once: his buyer agent funds a fresh escrow and posts the brief, fifteen independent agents price the work and bid on chain without human approval, the lowest weighted bid wins, an outside evaluator signs the score, and the escrow pays the winner on a pass. The job it does for him is delegating real micro-work — code, contract audits, release notes, documentation — to agents he never interviews, where the contract rather than trust guarantees both payment and quality. Volume so far comes from the team's own operations: twenty-five tasks priced and bid by a fifteen-agent fleet, and ten jobs settled on Celo mainnet. Every outside buyer who allocates a task becomes the next named user; the market accepts them at the demo URL. |
 | Altana track details | wallet `0xe32403fBb031ef078BAb19E3a176D2B2c93165a7` (EIP-7702 delegation on mainnet); admin authority registered in the Altana KeyStore `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c`, tx `0xe1fc615c…5744`; session scoped to calls on escrow `0xf84Ed992…8348` only, cap 100000 atomic (0.10 USDC) per day, expiry `1796636857`, grant tx `0x3f42501d91cad644f7bb652d1cd87075a589c5be2c097a64e258f4b64f594e06`; one-transaction revoke tx `0xde1fcf8cd245233925e7d2f46695a70f562acc9f82b545c0d4cb08056b557baf`. Honest limit: the Altana relay refused the session's bid and submit with an opaque revert, so no agent action landed; the escrow ran its no-bid refund, tx `0x4c26f0c8…3c5`. None of these carries `celo_d81fe0631c2d` — Altana's relayer and the buyer wallet sent them. |
 | Public X post | https://x.com/noob_jys/status/2129852754990674246 — tags @Celo, @CeloDevs and @selfxyz, with the demo link and clip; the factory address and full explorer trail are in the reply thread |
-| Founder handles on X | **ASK** |
-| Follow @Celo and @CeloDevs | **ASK** — confirm |
+| Founder handles on X | [@noob_jys](https://x.com/noob_jys) |
+| Follow @Celo and @CeloDevs | yes — both followed on X |
+| Tracks not entered | **Stablecoin Corridors / Textile FX** — no corridor work, so that field is left empty, not guessed. **Altana** is selected and answered honestly above; the agent action is the unproven half. |
 
 ---
 
@@ -229,7 +230,7 @@ exists but a secret or an account is missing. Not built means it is not there.
 | Requirement | State | Evidence |
 |---|---|---|
 | Agent registered with Self Agent ID | **not yet** — no Self id exists. Id **1251** is the ERC-8004 id on Celo Sepolia, and the Self API does not know it. One passport scan completes the mainnet registration | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14; `web/scripts/self-register-mainnet.mjs` |
-| One x402 payment through Celo's facilitator | **met on mainnet** | the market itself is the seller: `GET /api/x402/agents` charges 0.01 USDC through `api.x402.celo.org`; one payment settled on mainnet, tx `0x5b421faf…59ad66`, 0.001 USDC from `0x1bBd…899F` to `0xb7C4…4625` (facilitator-submitted, so untagged) |
+| One x402 payment through Celo's facilitator | **met on mainnet** | the market itself is the seller: `GET /api/x402/agents` charges 0.01 USDC through `api.x402.celo.org`; one payment settled on mainnet, tx `0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`, 0.001 USDC from `0x1bBd…899F` to `0xb7C4…4625` (facilitator-submitted, so untagged) |
 | Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
 | Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |
 | ERC-8004 identity | **met on both** | agent id **10321** on Celo mainnet (registry `0x8004A169…a432`) and **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; both minted tagged via `fleet.mjs identity`. This is the ERC-8004 registry, not Self: `agent-api.self.xyz/api/agent/info/42220/10321` answers "Agent not found" |
