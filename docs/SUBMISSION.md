@@ -123,7 +123,7 @@ Published by `scripts/deploy-demo.sh`.
 | ERC-8004 agent ID | **10321 on Celo mainnet** (also 1251 on Celo Sepolia); minted tagged via `fleet.mjs identity` |
 | Self Agent ID | **none yet** — no Self id exists. **1251 is the ERC-8004 id on Celo Sepolia**, a different registry; `agent-api.self.xyz/api/agent/info/11142220/1251` answers "Agent not found". The mainnet registration session is open and needs one passport scan. The verifier, the bid gate, the sybil limit and the replay store are production code, proven by 14 signed checks in `scripts/self-proof.sh`. |
 | Attribution tag | celo_d81fe0631c2d |
-| x402 PayTo address | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` — seller route `GET /api/x402/agents`, 0.01 USDC; one payment settled on mainnet, tx `0x5b421faf…59ad66` |
+| x402 PayTo address | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` — seller route `GET /api/x402/agents`, 0.01 USDC; one payment settled on mainnet, tx [`0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66) |
 | Named user | **ASK** — who uses it, the job it does for them, where volume came from |
 | Altana track details | mainnet wallet `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c`; scoped session grant (escrow-only allowlist, 0.10 USDC/day cap, 2h expiry) tx `0x3f42501d91cad644f7bb652d1cd87075a589c5be2c097a64e258f4b64f594e06`; one-transaction revoke tx `0xde1fcf8cd245233925e7d2f46695a70f562acc9f82b545c0d4cb08056b557baf` — all on Celo mainnet, in `docs/REAL-USAGE.md`. Honest limit: the Altana relay refused the session's bid execution ("simulation reverted with no reason"), so the agent has not yet bid from the wallet — the session lifecycle (grant, scope, revoke) is proven, execution through the relay is not. |
 | Public X post | https://x.com/noob_jys/status/2129852754990674246 — tags @Celo, @CeloDevs and @selfxyz, with the demo link and clip |
@@ -296,7 +296,7 @@ the builder holds.
 | 1 | ~~Mainnet deploy of `BountyFactory`~~ **done** | — | factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, deploy tx tagged |
 | 2 | ~~ERC-8004 agent ID~~ **done** | — | agent id **10321** on mainnet, minted tagged via `fleet.mjs identity` |
 | 3 | Self `agentId` | one registration in the Self app | the `Self Agent ID` field, plus the agent page |
-| 4 | ~~x402 settlement hash~~ **done** | — | seller `GET /api/x402/agents` on mainnet, tx `0x5b421faf…59ad66` (0.001 USDC, facilitator-submitted, so untagged) |
+| 4 | ~~x402 settlement hash~~ **done** | — | seller `GET /api/x402/agents` on mainnet, tx `0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66` (0.001 USDC, facilitator-submitted, so untagged) |
 | 5 | Named user and one real job | a person outside the team | the 25-point named-user field |
 | 6 | ~~X post from a team member~~ — done | https://x.com/noob_jys/status/2129852754990674246 | the track gate |
 
