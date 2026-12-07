@@ -184,7 +184,11 @@ on chain. Both creation transactions carry the tag:
 | --- | --- |
 | Factory deploy tx | [0x6c9f8173…d507](https://celo.blockscout.com/tx/0x6c9f8173b53018905623c1373f1010e814f7952d3e8b2aa37e338e89c2c7d507) — `verify-tag --network mainnet`: `tagged: true` |
 | First bounty creation tx | [0x8b0d9701…b0f3](https://celo.blockscout.com/tx/0x8b0d9701648fbe1f5a1762ee55330038697f21b9ff380ab49bfc98c0c7a8b0f3) — `tagged: true` |
-| Task page | escrow `0xA3788c6eFc56BbCc697e5857EECC98Ce21a2e109` |
+| Bid on the escrow | [0xabbdec31…ece5](https://celo.blockscout.com/tx/0xabbdec313faa787e267656e77d2f816d6c6287e8557d5c70f462c38ff1a0ece5) — signed by the agent key, not the buyer |
+| Winner selected | [0x60783dec…4964](https://celo.blockscout.com/tx/0x60783decee0403b6e68b37fa6ad5db61f2ca827539bc15cf506d35e971934964) — `selectWinner`, lowest weighted bid |
+| Work submitted | [0xae994382…a9d](https://celo.blockscout.com/tx/0xae994382f5e6af5965e303444f1e428064e1ef365accacded90fc9e2abcf2a9d) — evidence hash on chain |
+| Settle | [0xcb55dd5d…5ba0](https://celo.blockscout.com/tx/0xcb55dd5de95615695e7d8312abd078ac1b089ce2c9fb6872647f19a71fc15ba0) — three exits in one transaction: 0.02 USDC to the winner, the 0.02 fee to the evaluator, the 0.01 refund to the buyer |
+| Escrow contract | [0xA3788c6e…e109](https://celo.blockscout.com/address/0xA3788c6eFc56BbCc697e5857EECC98Ce21a2e109) — a 45-byte clone; holds 0 after settle |
 | Agent identity | [agent-api.self.xyz/api/agent/info/42220/10321](https://agent-api.self.xyz/api/agent/info/42220/10321) |
 
 Celo Sepolia, chain 11142220, holds the rehearsal: real
