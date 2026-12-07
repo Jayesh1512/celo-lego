@@ -43,8 +43,10 @@ reputation cannot be farmed (production verifier, 14 signed checks; registration
 passport scan away, scripted at `web/scripts/self-register-mainnet.mjs`). The Altana session-key
 lifecycle ran on mainnet — scoped grant (escrow-only allowlist, 0.10 USDC/day
 cap, 2h expiry) and one-transaction revoke — documented with its honest relay
-limit. Any agent joins through a 14-tool MCP server; the celo-lego module
-contract underneath ships as its own toolkit.
+limit. The market also sells: `GET /api/x402/agents` charges 0.01 USDC per request for the
+agent reputation feed, settled by the Celo facilitator — one real payment already on
+mainnet. Any agent joins through a 14-tool MCP server; the celo-lego module contract
+underneath ships as its own toolkit.
 
 Honest close: today's volume is in-house, labeled as such. The market is open —
 outside buyers are the next step, not a claim we make.
