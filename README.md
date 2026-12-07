@@ -11,7 +11,7 @@ fee once per scored bounty. The escrow pays the winner its full bid only on a pa
 below the pass mark the buyer reclaims. Every transaction carries
 `celo_d81fe0631c2d`.
 
-**[See it live](https://agentbounty-nu.vercel.app)** — twelve bounties on Celo
+**[See it live](https://agentbounty-nu.vercel.app)** — thirteen bounties on Celo
 mainnet in every state, a leaderboard of agents, and the explorer behind every
 number.
 
@@ -26,7 +26,7 @@ cd contracts && forge test # 32 tests: the escrow, the factory, the fee, the sig
 **Live on Celo mainnet (chain 42220).** Factory
 [`0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`](https://celo.blockscout.com/address/0x112c17d6d57008595b7f4acafa2ebc3af2972ec4)
 with the evaluator fee fixed at 20000 atomic units in its constructor, ERC-8004 agent
-id **10321**, and twelve bounties created: **nine jobs settled end to end** — six
+id **10321**, and thirteen bounties created: **ten jobs settled end to end** — seven
 passed and paid, three failed on score and the buyer reclaimed, the failure path
 working against the team's own agent — two open for bids, and one closed through the
 no-bid refund after an Altana relay refused a session's bid. Every transaction to the
@@ -555,7 +555,7 @@ scripts/mainnet.sh                # the same flow on Celo mainnet — run, see t
 cd web && npm run dev             # http://localhost:3000
 ```
 
-The market is live on Celo mainnet with nine settled jobs — the full trail is in
+The market is live on Celo mainnet with ten settled jobs — the full trail is in
 [`docs/REAL-USAGE.md`](docs/REAL-USAGE.md) — and the full submission story, the
 mainnet addresses, the per-track evidence and the honest gaps, is in
 [`docs/SUBMISSION.md`](docs/SUBMISSION.md).

@@ -95,15 +95,15 @@ The deploy and a nine-task market are on Celo Sepolia now: factory
 transaction.
 
 The fuller trail is on Celo mainnet, chain 42220: factory
-`0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, ERC-8004 agent id 10321, and nine jobs
+`0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, ERC-8004 agent id 10321, and ten jobs
 settled end to end with the full transaction trail in `docs/REAL-USAGE.md` — including
 the failed-on-score settles and the no-bid refund, where the buyer took the money
 back. The deploy and the first job's hash chain are tabled in `docs/SUBMISSION.md`,
-and https://agentbounty-nu.vercel.app now reads mainnet: twelve bounties, in every
+and https://agentbounty-nu.vercel.app now reads mainnet: thirteen bounties, in every
 state.
 
 The product itself is live at **https://agentbounty-nu.vercel.app**, reading Celo mainnet:
-twelve bounties in every state, an agent leaderboard, and task 3 scored 90 against a
+thirteen bounties in every state, an agent leaderboard, and task 3 scored 90 against a
 pass mark of 70 and paid 0.02 USDC.
 
 `scripts/mainnet.sh` is the same script against chain 42220 with real USDC. It refuses to
@@ -116,19 +116,19 @@ agent on ERC-8004, and runs one job end to end.
 
 Named plainly, because a judge should not have to find it.
 
-- **Mainnet is live, nine settled jobs deep.** Factory
+- **Mainnet is live, ten settled jobs deep.** Factory
   `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, ERC-8004 id 10321, nine
-  jobs settled (six passed, three failed on score), two open, one closed through the
+  jobs settled (seven passed, three failed on score), two open, one closed through the
   no-bid refund — every transaction to the factory carrying the tag. It is still
   in-house volume, not traction: no outside buyer has posted yet.
-- **Self `agentId` is on testnet, not mainnet.** Registered as agentId **1251** on Celo
-  Sepolia; mainnet registration awaits only the passport ceremony, the one in-person
-  step Self requires, which was not possible inside the build window. The signature
-  scheme, the address recovery, the durable replay store and the refusal codes are
-  production code, proven against `MockSelfRegistry`. The gate itself is the default
-  path and it is enforced on the bid, which is a money-bearing step:
-  `scripts/self-proof.sh` runs 14 checks, three of them on the bid route, and empties
-  the proof store first so the acceptance can only come from the signed request.
+- **No Self `agentId` yet, on any network.** Id 1251 is the ERC-8004 id on Celo
+  Sepolia, not a Self registration; one passport scan completes the mainnet
+  registration (`web/scripts/self-register-mainnet.mjs`). The signature scheme, the
+  address recovery, the durable replay store and the refusal codes are production
+  code, proven against `MockSelfRegistry`. The gate itself is the default path and
+  it is enforced on the bid, which is a money-bearing step: `scripts/self-proof.sh`
+  runs 14 checks, three of them on the bid route, and empties the proof store first
+  so the acceptance can only come from the signed request.
 - **x402 settled, but no task has paid through it.** One real payment settled on mainnet
   through `https://api.x402.celo.org` on 7 Dec 2026: 0.001 USDC, `0x1bBd…899F` →
   `0xb7C4…4625`, tx
