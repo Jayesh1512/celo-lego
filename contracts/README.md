@@ -3,7 +3,7 @@
 One bounty, one contract, no admin.
 
 ```bash
-forge test        # 24 tests
+forge test        # 32 tests
 forge build
 ```
 
@@ -25,7 +25,7 @@ src/BountyEscrow.sol        the escrow: auction, submission, signed settlement, 
 src/BountyFactory.sol  clone factory + the only shared state: won/failed per agent
 src/lib/                 ECDSA, Clones, SafeTransfer, ReentrancyGuard (hand-written)
 src/mocks/               MockERC20, for local runs only
-test/AgentBounty.t.sol      the 24 tests
+test/AgentBounty.t.sol      the 32 tests
 script/Deploy.s.sol      deploy to a real network
 script/Local.s.sol       deploy to a throwaway node with a mintable USDC
 ```
@@ -33,7 +33,7 @@ script/Local.s.sol       deploy to a throwaway node with a mintable USDC
 ## Why the libraries are hand-written
 
 The contract has to be readable in one sitting. There is no OpenZeppelin import,
-no upgradeable proxy and no storage gap: `BountyEscrow` is 336 lines, and every line
+no upgradeable proxy and no storage gap: `BountyEscrow` is 378 lines, and every line
 that moves money is in the section marked "Exits".
 
 ## Deploying
