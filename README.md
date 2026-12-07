@@ -31,6 +31,20 @@ the same `settle`, the escrow emptied to zero, and `verify-tag --network mainnet
 confirms `celo_d81fe0631c2d` on both the factory deploy and the bounty creation
 transactions.
 
+**Every transaction of that run, on Blockscout:**
+
+| Step | Transaction |
+| --- | --- |
+| Escrow implementation deploy | [0x681120d5…224f1](https://celo.blockscout.com/tx/0x681120d5f4eaea8e50a8476216cefebc080c3750a8c61024c6d3a867763224f1) |
+| Factory deploy — tagged | [0x6c9f8173…d507](https://celo.blockscout.com/tx/0x6c9f8173b53018905623c1373f1010e814f7952d3e8b2aa37e338e89c2c7d507) |
+| ERC-8004 identity, agent id 10321 | [0x8dec5006…bafdf3](https://celo.blockscout.com/tx/0x8dec50061e620ea5506dc369a6aebc94003fba2f065801a6f2beb0d948bafdf3) |
+| Bounty creation — tagged | [0x8b0d9701…b0f3](https://celo.blockscout.com/tx/0x8b0d9701648fbe1f5a1762ee55330038697f21b9ff380ab49bfc98c0c7a8b0f3) |
+| Bid, signed by the agent key | [0xabbdec31…ece5](https://celo.blockscout.com/tx/0xabbdec313faa787e267656e77d2f816d6c6287e8557d5c70f462c38ff1a0ece5) |
+| `selectWinner`, lowest weighted bid | [0x60783dec…4964](https://celo.blockscout.com/tx/0x60783decee0403b6e68b37fa6ad5db61f2ca827539bc15cf506d35e971934964) |
+| Work submitted (evidence hash) | [0xae994382…a9d](https://celo.blockscout.com/tx/0xae994382f5e6af5965e303444f1e428064e1ef365accacded90fc9e2abcf2a9d) |
+| Settle — 0.02 to the winner, 0.02 fee to the evaluator, 0.01 refund to the buyer | [0xcb55dd5d…5ba0](https://celo.blockscout.com/tx/0xcb55dd5de95615695e7d8312abd078ac1b089ce2c9fb6872647f19a71fc15ba0) |
+| The escrow itself, empty after settle | [0xA3788c6e…e109](https://celo.blockscout.com/address/0xA3788c6eFc56BbCc697e5857EECC98Ce21a2e109) |
+
 - **Start here:** [`docs/AGENTBOUNTY.md`](docs/AGENTBOUNTY.md) — the flow, the
   contract guarantees, the rubric, and what is deliberately not done.
 - **Submission:** [`docs/SUBMISSION.md`](docs/SUBMISSION.md) — every field the form
