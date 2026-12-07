@@ -90,9 +90,11 @@ which is the agent id every track asks for.
 
 Pass condition:
 `web/scripts/fleet.mjs identity https://forno.celo.org AgentBounty` returns an
-agent id, and `agent-api.self.xyz/api/agent/info/42220/<id>` resolves. The
-identity record is cached in `.loops-notes/identity-42220.json`, so a re-run
-reuses it rather than minting a second one.
+agent id. That id is an **ERC-8004** id and does **not** resolve at
+`agent-api.self.xyz` — Self Agent ID is a different registry, registered by a
+passport scan (`web/scripts/self-register-mainnet.mjs`). The identity record is
+cached in `.loops-notes/identity-42220.json`, so a re-run reuses it rather than
+minting a second one.
 
 ---
 

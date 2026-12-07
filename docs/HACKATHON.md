@@ -46,9 +46,10 @@ stablecoins. This repo gives you token reads and transfers for the assets on the
 symbol, with the right addresses per network, so `celo token cNGN` works without looking
 anything up.
 
-**Agent Vault / Self Agent ID.** Both turn on agents paying over x402. `celo.x402` wraps
-`@x402/fetch` with the hosted Celo facilitator and spends within a per-payment cap you
-set, so an agent can pay a 402 quote without a human.
+**Agent Vault / Self Agent ID.** Both turn on agents paying over x402. `celo.x402` is a
+buyer: it signs an EIP-3009 authorisation and spends within a per-payment cap you set,
+so an agent can pay a 402 quote without a human. The seller side lives in the app —
+`GET /api/x402/agents` charges 0.01 USDC and the Celo facilitator settles it.
 
 **Altana Smart Agentic Wallets.** Supported in the product layer, not in the toolkit
 modules: the modules still sign with a plain key from the environment, but the
@@ -68,11 +69,12 @@ Stated plainly so you do not discover them at judging:
 - **No contract-call module yet.** Reads and transfers cover the tracks above, but a
   generic `celo contract call --abi ...` is not here. Add one with
   `tools/lego_new.py` if your project needs it.
-- **x402 settlements carry no attribution tag today.** Per Celo's own docs, the hosted
-  facilitator does not yet write ERC-8021 role tags, so payments made through x402 are
-  not credited to your tag. Your own transactions are tagged; facilitator settlements
-  are not. Budget your "tagged activity" accordingly.
-- **No seller-side x402 server.** This is the buyer/agent side.
+- **x402 settlements carry no attribution tag.** Per Celo's own docs, the hosted
+  facilitator does not write ERC-8021 role tags, so payments *it submits* are not credited
+  to your tag. Your own transactions are tagged; the settlement transfer is the
+  facilitator's. Budget your "tagged activity" accordingly.
+- **No seller-side x402 in this repo's modules.** The ten modules stay generic Celo
+  primitives; the seller route is application code in `web/`, at `GET /api/x402/agents`.
 
 ## Faucets (testnet development)
 
