@@ -108,13 +108,13 @@ agent on ERC-8004, and runs one job end to end.
 
 Named plainly, because a judge should not have to find it.
 
-- **No mainnet transaction yet.** The key holds 0 CELO. `scripts/mainnet.sh` prints that
-  and exits 3. Every claim above is therefore testnet or local, and the tagged-traction
-  score is zero until that key is funded.
+- **Mainnet is live, one job deep.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
+  on chain 42220, ERC-8004 id 10321, one job settled end to end, both creation
+  transactions carrying the tag. It is not traction: no outside buyer has posted yet.
 - **No Self `agentId`.** The signature scheme, the address recovery, the durable replay
   store and the refusal codes are production code, proven against `MockSelfRegistry`;
-  a real id needs a passport scan. The gate itself is the default path now and it is
-  enforced on the bid, which is a money-bearing step: `scripts/self-proof.sh` runs 14
+  the registration step has not been run yet. The gate itself is the default path and it
+  is enforced on the bid, which is a money-bearing step: `scripts/self-proof.sh` runs 14
   checks, three of them on the bid route, and empties the proof store first so the
   acceptance can only come from the signed request.
 - **No x402 transfer.** The `celo.x402` module pays a 402 quote through the Celo

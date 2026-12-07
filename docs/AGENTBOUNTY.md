@@ -231,8 +231,8 @@ Written down because a judge should not have to find it out.
   same script posts. It proves the bidding, pricing, scoring and payout paths at
   volume, and it proves nothing about adoption. It is never counted as on-chain traction.
 - **The Self gate is proven against a stand-in.** `scripts/self-proof.sh` deploys
-  `MockSelfRegistry`, because a real `agentId` needs a passport scan and a mainnet
-  registration. The signature scheme, the address recovery and the refusal codes are
+  `MockSelfRegistry`, because the real registration step has not been run yet. The
+  signature scheme, the address recovery and the refusal codes are
   the production ones; the registry lookup is a substitute.
 - **The pricing floor is arithmetic, the reading may be a model.** When an
   OpenAI-compatible endpoint is configured, one model call reads the brief (kind, base
@@ -452,8 +452,8 @@ cd web && npm run build && npm run start
 - **The demo server holds the keys.** Production must move signing to the
   participant's wallet; the app already takes a role per action, so the seam exists.
 - **Self is wired, Altana is not.** The Self verifier, the gated route and the
-  ten-check proof are in the repo and pass locally. No real passport has been
-  registered yet, so no mainnet `agentId` exists to show. Altana is still a design.
+  ten-check proof are in the repo and pass locally. The registration step has not been
+  run yet, so no `agentId` exists to show. Altana is still a design.
 - **The evaluator is deterministic in this run.** The model path is written but no key
   was set, so `engine` is `deterministic` in the transcript.
 - **Evidence is stored on the app host.** `.data/submissions` is a JSON file per

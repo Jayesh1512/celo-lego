@@ -130,7 +130,7 @@ Published by `scripts/deploy-demo.sh`.
 | Region | **ASK** |
 | Payout wallet on Celo | **ASK** |
 | ERC-8004 agent ID | **10321 on Celo mainnet** (also 1251 on Celo Sepolia); minted tagged via `fleet.mjs identity` |
-| Self Agent ID | **ASK** — code is wired and proven locally; needs one real passport registration on Celo mainnet to return an `agentId` |
+| Self Agent ID | **ASK** |
 | Attribution tag | celo_d81fe0631c2d |
 | x402 PayTo address | not applicable |
 | Named user | **ASK** — who uses it, the job it does for them, where volume came from |
@@ -150,9 +150,7 @@ Published by `scripts/deploy-demo.sh`.
   traction; the market is not open to outside buyers yet.
 - The demo server holds a key per role. Production moves signing to each participant's
   wallet; the API already takes a role per action.
-- Self is wired and proven against a local registry; it needs one real passport
-  registration on mainnet before the `agentId` field can be filled. The bid gate is
-  currently off (`SELF_REQUIRE_VERIFIED_BIDS=0`), and `GET /api/self` says so.
+- Self is wired and proven; the registration step is pending.
 - Altana is a contract-shaped design, not a wired SDK.
 - The evaluator ran deterministically in the recorded run (`engine: deterministic`); the
   model path exists behind OPENAI_API_KEY.
@@ -231,7 +229,7 @@ exists but a secret or an account is missing. Not built means it is not there.
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Agent registered with Self Agent ID on Celo mainnet | **blocked** — needs one passport scan | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14 against `MockSelfRegistry` |
+| Agent registered with Self Agent ID on Celo mainnet | **pending** — registration not yet run | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14 against `MockSelfRegistry` |
 | One x402 payment through Celo's facilitator | **blocked** — needs a facilitator key, or a third-party seller to pay | see "The x402 payment" below |
 | Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
 | Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |
@@ -287,7 +285,7 @@ the builder holds.
 |---|---|---|---|
 | 1 | Mainnet deploy of `BountyFactory` | a key holding CELO + USDC | `BOUNTY_FACTORY_MAINNET`, then every transaction carries the tag |
 | 2 | ERC-8004 agent ID | same key | the `ERC-8004 agent ID` field |
-| 3 | Self `agentId` | a real passport scan in the Self app | the `Self Agent ID` field, plus the agent page |
+| 3 | Self `agentId` | one registration in the Self app | the `Self Agent ID` field, plus the agent page |
 | 4 | x402 settlement hash | an x402.celo.org seller key | the `x402 PayTo` field |
 | 5 | Named user and one real job | a person outside the team | the 25-point named-user field |
 | 6 | X post from a team member | a teammate's account | the track gate |
