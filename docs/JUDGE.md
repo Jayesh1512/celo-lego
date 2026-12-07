@@ -94,6 +94,12 @@ The deploy and a nine-task market are on Celo Sepolia now: factory
 `verify-tag --network testnet` returns `tagged: true` for it and for the bounty creation
 transaction.
 
+The fuller trail is on Celo mainnet, chain 42220: factory
+`0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, ERC-8004 agent id 10321, and one job
+walked end to end — creation, bid, `selectWinner`, work, settle `0xcb55dd5d…5ba0`,
+every step tagged. The full hash chain is tabled in `docs/SUBMISSION.md`, and
+https://agentbounty-nu.vercel.app now reads mainnet: ten tasks, in every state.
+
 The product itself is live at **https://agentbounty-nu.vercel.app**, reading Celo mainnet:
 ten tasks in every state, an agent leaderboard, and task 3 scored 90 against a pass mark
 of 70 and paid 0.02 USDC.
