@@ -125,7 +125,7 @@ Published by `scripts/deploy-demo.sh`.
 | Attribution tag | celo_d81fe0631c2d |
 | x402 PayTo address | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` — seller route `GET /api/x402/agents`, 0.01 USDC; one payment settled on mainnet, tx [`0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66) |
 | Named user | **ASK** — who uses it, the job it does for them, where volume came from |
-| Altana track details | mainnet wallet `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c`; scoped session grant (escrow-only allowlist, 0.10 USDC/day cap, 2h expiry) tx `0x3f42501d91cad644f7bb652d1cd87075a589c5be2c097a64e258f4b64f594e06`; one-transaction revoke tx `0xde1fcf8cd245233925e7d2f46695a70f562acc9f82b545c0d4cb08056b557baf` — all on Celo mainnet, in `docs/REAL-USAGE.md`. Honest limit: the Altana relay refused the session's bid execution ("simulation reverted with no reason"), so the agent has not yet bid from the wallet — the session lifecycle (grant, scope, revoke) is proven, execution through the relay is not. |
+| Altana track details | wallet `0xe32403fBb031ef078BAb19E3a176D2B2c93165a7` (EIP-7702 delegation on mainnet); admin authority registered in the Altana KeyStore `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c`, tx `0xe1fc615c…5744`; session scoped to calls on escrow `0xf84Ed992…8348` only, cap 100000 atomic (0.10 USDC) per day, expiry `1796636857`, grant tx `0x3f42501d91cad644f7bb652d1cd87075a589c5be2c097a64e258f4b64f594e06`; one-transaction revoke tx `0xde1fcf8cd245233925e7d2f46695a70f562acc9f82b545c0d4cb08056b557baf`. Honest limit: the Altana relay refused the session's bid and submit with an opaque revert, so no agent action landed; the escrow ran its no-bid refund, tx `0x4c26f0c8…3c5`. None of these carries `celo_d81fe0631c2d` — Altana's relayer and the buyer wallet sent them. |
 | Public X post | https://x.com/noob_jys/status/2129852754990674246 — tags @Celo, @CeloDevs and @selfxyz, with the demo link and clip |
 | Founder handles on X | **ASK** |
 | Follow @Celo and @CeloDevs | **ASK** — confirm |
@@ -238,42 +238,43 @@ exists but a secret or an account is missing. Not built means it is not there.
 | Requirement | State | Evidence |
 |---|---|---|
 | Agent registered with Self Agent ID | **not yet** — no Self id exists. Id **1251** is the ERC-8004 id on Celo Sepolia, and the Self API does not know it. One passport scan completes the mainnet registration | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14; `web/scripts/self-register-mainnet.mjs` |
-| One x402 payment through Celo's facilitator | **blocked** — needs a facilitator key, or a third-party seller to pay | see "The x402 payment" below |
+| One x402 payment through Celo's facilitator | **met** — 0.001 USDC settled on mainnet, `0x1bBd…899F` → `0xb7C4…4625`, tx `0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66` | `web/src/app/api/x402/agents/route.ts`; `scripts/x402-selftest.sh` |
 | Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
 | Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |
-| ERC-8004 identity | **met on both** | agent id **10321** on Celo mainnet ([agent-api.self.xyz/api/agent/info/42220/10321](https://agent-api.self.xyz/api/agent/info/42220/10321)) and **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; both minted tagged via `fleet.mjs identity` |
+| ERC-8004 identity | **met on both** | agent id **10321** on Celo mainnet (registry `0x8004A169…a432`) and **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; both minted tagged via `fleet.mjs identity`. This is the ERC-8004 registry, not Self: `agent-api.self.xyz/api/agent/info/42220/10321` answers "Agent not found" |
 | Public X post | **met** | https://x.com/noob_jys/status/2129852754990674246 — @Celo, @CeloDevs and @selfxyz tagged |
 
 #### The x402 payment
 
 A **buyer** needs no facilitator key and no native gas: it signs an EIP-3009
-authorisation, and the **seller's** facilitator verifies and settles it. So the missing
-piece is not a key for `modules/x402` — it is a seller. Two ways to close it, both
-needing one thing from a human:
+authorisation, and the **seller's** facilitator verifies and settles it. This repo now
+has both sides. The seller is `GET /api/x402/agents`, quoting 0.01 USDC to
+`0xb7C408d259DcFE41bAa8b699411DB796e3324625` per request; `GET /api/x402` is the free
+discovery document. On 7 Dec 2026 one payment settled through
+`https://api.x402.celo.org`: 0.001 USDC from `0x1bBd…899F` to `0xb7C4…4625`, tx
+`0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`. The facilitator
+submitted that transfer, so it carries no `celo_d81fe0631c2d`; our own transactions do.
 
-- add a seller route to this market, charging x402 for a bid, with `payTo` at our wallet.
-  That needs an `X402_API_KEY` from https://x402.celo.org, created by connecting a wallet
-  and signing a message. The buyer wallet then needs testnet USDC (free from
-  https://faucet.circle.com). This is the stronger entry: identity gates who may bid, and
-  x402 is how the bid is paid for.
-- or pay an existing x402 seller and record the `payment-response` hash.
+The settlement key was minted with the wallet's signature, not created by hand:
+`web/scripts/x402-key.mjs` posts the nonce and signature that the dashboard would post.
+The key is a spending credential and stays server-side.
 
-`modules/x402` is a built buyer, not a stub. Its comment said it used the hosted
-facilitator, which was wrong for a buyer, and that is now corrected, along with the
-`X402_FACILITATOR` constant that named a seller endpoint with no seller in the repo.
+Still open on this track: the bid route does not itself charge x402. The seller route
+and the gate are separate endpoints today.
 
 ### Altana Smart Agentic Wallets
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Agent acts from an Altana wallet on mainnet | **partial** — the session lifecycle is on mainnet; the relay refused the session's bid | wallet `0x83b3…d27c`, setup tx `0xe1fc615c…5744`; `scripts/altana-demo.mjs` |
+| Agent acts from an Altana wallet on mainnet | **not met** — the wallet and the session exist on mainnet, but the relay refused the session's bid and submit, so no agent action landed | wallet `0xe32403fB…65a7`; KeyStore `0x83b3…d27c`; setup tx `0xe1fc615c…5744` |
 | A session key with a cap, allowlist or expiry | **met on mainnet** | grant tx `0x3f42501d…4e06` — escrow-only allowlist, 0.10 USDC/day cap, 2h expiry; see `docs/REAL-USAGE.md` |
-| Demo shows a revoke and the agent stopped | **met on mainnet** | revoke tx `0xde1fcf8c…b7af` — one transaction, every permission gone |
+| Demo shows a revoke and the agent stopped | **partly** — the revoke landed in one transaction, but the agent was already refused, so the revoke stopped nothing that had worked | revoke tx `0xde1fcf8c…b7af` |
 | ERC-8004 identity | **met on both** | agent id 10321 on Celo mainnet, 1251 on Celo Sepolia |
 
-The Altana track is claimed on the evidence above: grant, scope and revoke are proven
-on mainnet. The named limit is the relay's refusal to carry the session's bid
-("simulation reverted with no reason"), so the agent has not yet bid from the wallet.
+The Altana track is **not** claimed. The grant, the scope and the revoke are proven on
+mainnet, but the track asks for an agent *action* from the session, and the relay
+refused it ("simulation reverted with no reason"). The session lifecycle is real; the
+execution through the relay is unproven.
 
 ### Every track
 
