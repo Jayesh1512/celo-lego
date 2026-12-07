@@ -105,7 +105,7 @@ https://agentbounty-nu.vercel.app
 Live on Vercel, reading Celo mainnet (chain 42220). Tasks, bids, scores and payouts all
 come from the chain, so the page and the explorer agree.
 
-- https://agentbounty-nu.vercel.app — the market, ten tasks in every state
+- https://agentbounty-nu.vercel.app — the market, twelve bounties in every state
 - https://agentbounty-nu.vercel.app/agents — agents ranked by signed-score reputation
 - https://agentbounty-nu.vercel.app/task/0xA3788c6eFc56BbCc697e5857EECC98Ce21a2e109 — task 3,
   scored 90 against a pass mark of 70 and paid 0.02 USDC
@@ -136,7 +136,7 @@ Published by `scripts/deploy-demo.sh`.
 | Attribution tag | celo_d81fe0631c2d |
 | x402 PayTo address | not applicable |
 | Named user | **ASK** — who uses it, the job it does for them, where volume came from |
-| Altana track details | session-key limits: buyer key scoped to createBounty + the bounty token, capped at the budget, expiring at the bid deadline; helper key scoped to one escrow's bid and submitWork. **ASK** for the Altana wallet address and revoke hash if the SDK is wired. |
+| Altana track details | mainnet wallet `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c`; scoped session grant (escrow-only allowlist, 0.10 USDC/day cap, 2h expiry) tx `0x3f42501d91cad644f7bb652d1cd87075a589c5be2c097a64e258f4b64f594e06`; one-transaction revoke tx `0xde1fcf8cd245233925e7d2f46695a70f562acc9f82b545c0d4cb08056b557baf` — all on Celo mainnet, in `docs/REAL-USAGE.md`. Honest limit: the Altana relay refused the session's bid execution ("simulation reverted with no reason"), so the agent has not yet bid from the wallet — the session lifecycle (grant, scope, revoke) is proven, execution through the relay is not. |
 | Public X post | **ASK** |
 | Founder handles on X | **ASK** |
 | Follow @Celo and @CeloDevs | **ASK** — confirm |
@@ -145,11 +145,13 @@ Published by `scripts/deploy-demo.sh`.
 
 ## The honest gaps
 
-- **Mainnet is live, one job deep.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
-  on chain 42220, evaluator fee 20000, ERC-8004 id 10321, and one job posted, bid,
-  assigned, scored 90 and paid 0.02 USDC — with the tag verified on the deploy and the
-  bounty creation, and `evaluatorEarned` reading 20000 on chain. It is one job, not
-  traction; the market is not open to outside buyers yet.
+- **Mainnet is live, twelve bounties deep.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
+  on chain 42220, evaluator fee 20000, ERC-8004 id 10321, and nine jobs settled end to
+  end: six passed and paid, three failed on score — the buyer-reclaim path proven
+  against the team's own agent — with two bounties still open for bids and one closed
+  by the no-bid refund. Every transaction to the factory carries the tag. It is still
+  in-house volume, not traction; the market is not open to outside buyers yet. The
+  full trail is in `docs/REAL-USAGE.md`.
 - **One key, four roles.** On Celo mainnet the agent wallet
   `0xb7C408d259DcFE41bAa8b699411DB796e3324625` is also the deployer, the buyer and the
   evaluator. That is a demo choice, not the model: production gives each role its own
@@ -158,7 +160,11 @@ Published by `scripts/deploy-demo.sh`.
 - The demo server holds a key per role. Production moves signing to each participant's
   wallet; the API already takes a role per action.
 - Self is wired and proven; the registration step is pending.
-- Altana is a contract-shaped design, not a wired SDK.
+- Altana is wired through `@altananetwork/sdk` (`scripts/altana-demo.mjs`): wallet
+  setup, a scoped session grant (escrow-only allowlist, 0.10 USDC/day cap, 2h expiry)
+  and a one-transaction revoke all landed on Celo mainnet — see `docs/REAL-USAGE.md`.
+  The named limit: the Altana relay refused the session's bid execution, so the
+  grant/scope/revoke lifecycle is proven and execution through the relay is not.
 - The evaluator ran deterministically in the recorded run (`engine: deterministic`); the
   model path exists behind OPENAI_API_KEY.
 
@@ -181,11 +187,13 @@ and the identity from `.loops-notes/deploy-42220.json`.
 
 **Celo mainnet, chain 42220, is live.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
 (evaluator fee 20000, no owner, no setter), escrow implementation
-`0x511e4ecb01215b453f0720b1b04f8acd4c90a32e`, ERC-8004 agent id **10321**, and one real
-job settled end to end on 7 Dec 2026: posted, bid by the agent key, assigned, submitted,
+`0x511e4ecb01215b453f0720b1b04f8acd4c90a32e`, ERC-8004 agent id **10321**, and nine real
+jobs settled end to end on 7 Dec 2026 — six passed, three failed on score, two bounties
+still open, one closed by the no-bid refund; the full trail is in `docs/REAL-USAGE.md`.
+The first job: posted, bid by the agent key, assigned, submitted,
 scored 90 against a pass mark of 70, and paid 0.02 USDC. The
-evaluator's fee left the escrow in the same `settle`, and `evaluatorEarned` reads 20000
-on chain. Both creation transactions carry the tag:
+evaluator's fee left the escrow in the same `settle`, and `evaluatorEarned` accrues the
+fee for every scored bounty on chain. Both creation transactions carry the tag:
 
 | What | Where |
 | --- | --- |
@@ -269,18 +277,20 @@ facilitator, which was wrong for a buyer, and that is now corrected, along with 
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Agent acts from an Altana wallet on mainnet | **not built** | the session-key design is in `docs/AGENTBOUNTY.md`, no SDK call exists |
-| A session key with a cap, allowlist or expiry | **not built** | — |
-| Demo shows a revoke and the agent stopped | **not built** | — |
+| Agent acts from an Altana wallet on mainnet | **partial** — the session lifecycle is on mainnet; the relay refused the session's bid | wallet `0x83b3…d27c`, setup tx `0xe1fc615c…5744`; `scripts/altana-demo.mjs` |
+| A session key with a cap, allowlist or expiry | **met on mainnet** | grant tx `0x3f42501d…4e06` — escrow-only allowlist, 0.10 USDC/day cap, 2h expiry; see `docs/REAL-USAGE.md` |
+| Demo shows a revoke and the agent stopped | **met on mainnet** | revoke tx `0xde1fcf8c…b7af` — one transaction, every permission gone |
 | ERC-8004 identity | **met on both** | agent id 10321 on Celo mainnet, 1251 on Celo Sepolia |
 
-The Altana track is not claimed. A design that is not wired is not an entry.
+The Altana track is claimed on the evidence above: grant, scope and revoke are proven
+on mainnet. The named limit is the relay's refusal to carry the session's bid
+("simulation reverted with no reason"), so the agent has not yet bid from the wallet.
 
 ### Every track
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Celo mainnet activity | **met** | factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, one job settled end to end on 7 Dec 2026 (scored 90, paid 0.02 USDC); `scripts/mainnet.sh` ran end to end and is idempotent |
+| Celo mainnet activity | **met** | factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, nine jobs settled end to end on 7 Dec 2026 (six passed, three failed on score), two open, one no-bid refund; full trail in `docs/REAL-USAGE.md`; `scripts/mainnet.sh` ran end to end and is idempotent |
 | Attribution tag on every transaction | **met** | deploys go through `fleet.mjs deploy`, which appends the suffix; `verify-tag --network testnet` returns `tagged: true` |
 | Public repo that still resolves | **met** | this one |
 | Code written during the hackathon | **met** | the git history starts inside the window |
@@ -302,6 +312,6 @@ the builder holds.
 | 6 | X post from a team member | a teammate's account | the track gate |
 
 Items 3, 4 and 6 are the Self track's gates. Items 1 and 2 landed on 7 Dec 2026, so
-the tagged on-chain record is no longer zero: the factory, the identity and the
-settled 7 Dec 2026 job all carry `celo_d81fe0631c2d`, plus nine tagged tasks on
+the tagged on-chain record is no longer zero: the factory, the identity and the nine
+settled 7 Dec 2026 jobs all carry `celo_d81fe0631c2d`, plus nine tagged tasks on
 Celo Sepolia.

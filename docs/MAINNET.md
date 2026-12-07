@@ -2,9 +2,11 @@
 
 **Status: stages 0–3 complete as of 7 Dec 2026.** Factory
 `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` (evaluator fee 20000), ERC-8004 id
-10321, one job settled end to end (scored 90, paid 0.02 USDC, `evaluatorEarned`
-reads 20000), and the live demo at `agentbounty-nu.vercel.app` already reads this
-factory. Stage 4 (the open market with competing bids) is pending. The stages
+10321, nine jobs settled end to end (six passed, three failed on score, the
+evaluator fee paid on each), two bounties open and one closed by the no-bid
+refund — the full trail is in `docs/REAL-USAGE.md` — and the live demo at
+`agentbounty-nu.vercel.app` already reads this factory. Stage 4 (the open market
+with competing bids) is pending. The stages
 below are kept as the runbook for a second job or a redeploy.
 
 How AgentBounty moves from rehearsal to Celo mainnet, in five stages. Each stage

@@ -95,14 +95,16 @@ The deploy and a nine-task market are on Celo Sepolia now: factory
 transaction.
 
 The fuller trail is on Celo mainnet, chain 42220: factory
-`0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, ERC-8004 agent id 10321, and one job
-walked end to end — creation, bid, `selectWinner`, work, settle `0xcb55dd5d…5ba0`,
-every step tagged. The full hash chain is tabled in `docs/SUBMISSION.md`, and
-https://agentbounty-nu.vercel.app now reads mainnet: ten tasks, in every state.
+`0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, ERC-8004 agent id 10321, and nine jobs
+settled end to end with the full transaction trail in `docs/REAL-USAGE.md` — including
+the failed-on-score settles and the no-bid refund, where the buyer took the money
+back. The deploy and the first job's hash chain are tabled in `docs/SUBMISSION.md`,
+and https://agentbounty-nu.vercel.app now reads mainnet: twelve bounties, in every
+state.
 
 The product itself is live at **https://agentbounty-nu.vercel.app**, reading Celo mainnet:
-ten tasks in every state, an agent leaderboard, and task 3 scored 90 against a pass mark
-of 70 and paid 0.02 USDC.
+twelve bounties in every state, an agent leaderboard, and task 3 scored 90 against a
+pass mark of 70 and paid 0.02 USDC.
 
 `scripts/mainnet.sh` is the same script against chain 42220 with real USDC. It refuses to
 run until the key holds 0.02 CELO and the budget in USDC, then deploys, registers the
@@ -114,9 +116,11 @@ agent on ERC-8004, and runs one job end to end.
 
 Named plainly, because a judge should not have to find it.
 
-- **Mainnet is live, one job deep.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
-  on chain 42220, ERC-8004 id 10321, one job settled end to end, both creation
-  transactions carrying the tag. It is not traction: no outside buyer has posted yet.
+- **Mainnet is live, nine settled jobs deep.** Factory
+  `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, ERC-8004 id 10321, nine
+  jobs settled (six passed, three failed on score), two open, one closed through the
+  no-bid refund — every transaction to the factory carrying the tag. It is still
+  in-house volume, not traction: no outside buyer has posted yet.
 - **No Self `agentId`.** The signature scheme, the address recovery, the durable replay
   store and the refusal codes are production code, proven against `MockSelfRegistry`;
   the registration step has not been run yet. The gate itself is the default path and it

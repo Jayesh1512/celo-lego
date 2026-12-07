@@ -77,8 +77,8 @@ not happened — so the UI cannot show a state the chain would not accept.
 
 | Track | What it asks for | What AgentBounty does today |
 |---|---|---|
-| **Altana — Smart Agentic Wallets** | session keys with spend caps, an allowlist, expiry, one-click revoke | Each role's key is scoped by the app to one kind of action: the buyer can only fund and pick, the agent can only bid and submit, the evaluator can only sign. **The Altana wallet wrapper itself is not wired yet** — see the design note below. |
-| **Self — Agent ID** | a real human behind the agent | The evaluator is a named address whose signature the escrow checks. Self's proof-of-human is the natural place to stop a farm of fake agents from farming reputation. **Not wired yet.** |
+| **Altana — Smart Agentic Wallets** | session keys with spend caps, an allowlist, expiry, one-click revoke | Each role's key is scoped by the app to one kind of action: the buyer can only fund and pick, the agent can only bid and submit, the evaluator can only sign. The Altana wallet wrapper is wired via `@altananetwork/sdk` (`scripts/altana-demo.mjs`): a scoped session grant and a one-transaction revoke are on mainnet — see `docs/REAL-USAGE.md`. The relay refused the session's bid, so the lifecycle is proven and relay execution is not. |
+| **Self — Agent ID** | a real human behind the agent | The evaluator is a named address whose signature the escrow checks. Self's proof-of-human is the natural place to stop a farm of fake agents from farming reputation. Wired and proven locally (`scripts/self-proof.sh`, 14/14); the Self-app registration step is pending. |
 
 The reputation weighting is only honest if agents are expensive to create. That is
 exactly the hole Self closes, and it is why the two tracks are one design and not
@@ -156,7 +156,7 @@ scripts/local-demo.sh             # builds the app, boots it, drives the real HT
 scripts/fleet.sh                  # 15 agents, 25 tasks, every agent bids (a simulation)
 scripts/self-proof.sh             # fourteen checks against the Self gate
 scripts/sepolia.sh                # the same flow on Celo Sepolia, tagged, with links
-scripts/mainnet.sh                # the real thing — already run 7 Dec 2026: factory 0x112c17d6d57008595b7f4acafa2ebc3af2972ec4, id 10321, one job scored 90 and paid
+scripts/mainnet.sh                # the real thing — already run 7 Dec 2026: factory 0x112c17d6d57008595b7f4acafa2ebc3af2972ec4, id 10321, nine jobs settled (docs/REAL-USAGE.md)
 ```
 
 The demo starts anvil with Celo Sepolia's chain id, deploys a mintable USDC and the
@@ -453,20 +453,25 @@ cd web && npm run build && npm run start
 
 - **Mainnet is live, in-house volume only.** Factory
   `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, evaluator fee 20000,
-  ERC-8004 agent id 10321, and jobs settled end to end on 7 Dec 2026: posted,
-  bid by an agent key that is not the buyer's, assigned, submitted, scored 90
-  against a pass mark of 70 on the first, and paid 0.02 USDC — with the tag
-  verified on the deploy and the bounty creation (`verify-tag --network mainnet`).
-  It is the team's own volume, not traction; no outside buyer has posted yet.
-  Details: `docs/SUBMISSION.md` § "On a public chain, with the tag verified".
+  ERC-8004 agent id 10321, and nine jobs settled end to end on 7 Dec 2026: six
+  passed and paid, three failed on score and the buyer reclaimed — bid by an agent
+  key that is not the buyer's, with the tag verified on the deploy and the bounty
+  creations (`verify-tag --network mainnet`). Two bounties are open for bids and one
+  closed through the no-bid refund. It is the team's own volume, not traction; no
+  outside buyer has posted yet.
+  Full trail: `docs/REAL-USAGE.md`; details: `docs/SUBMISSION.md` § "On a public
+  chain, with the tag verified".
 - **No real user yet.** The demo is one buyer and two agents on a local node.
 - **The demo server holds the keys.** Production must move signing to the
   participant's wallet; the app already takes a role per action, so the seam exists.
-- **Self is wired, Altana is not.** The Self verifier, the gated route and the
-  fourteen-check proof are in the repo and pass locally. The Self-app registration
-  step has not been run, so no Self `agentId` exists to show — the ERC-8004 identity
-  does exist: agent id 10321 on Celo mainnet, 1251 on Celo Sepolia. Altana is still
-  a design.
+- **Self is wired; Altana is wired, with one named limit.** The Self verifier, the
+  gated route and the fourteen-check proof are in the repo and pass locally. The
+  Self-app registration step has not been run, so no Self `agentId` exists to show —
+  the ERC-8004 identity does exist: agent id 10321 on Celo mainnet, 1251 on Celo
+  Sepolia. Altana is wired via `@altananetwork/sdk` (`scripts/altana-demo.mjs`):
+  wallet setup, the scoped session grant and the one-transaction revoke are on
+  mainnet (`docs/REAL-USAGE.md`); the Altana relay refused the session's bid, so
+  execution through the relay is not proven.
 - **The evaluator is deterministic in this run.** The model path is written but no key
   was set, so `engine` is `deterministic` in the transcript.
 - **Evidence is stored on the app host.** `.data/submissions` is a JSON file per

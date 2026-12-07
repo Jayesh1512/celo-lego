@@ -50,10 +50,12 @@ anything up.
 `@x402/fetch` with the hosted Celo facilitator and spends within a per-payment cap you
 set, so an agent can pay a 402 quote without a human.
 
-**Altana Smart Agentic Wallets.** Not supported. Session keys, on-chain spend caps,
-contract allowlists and revocation are Altana's own primitive; this repo signs with a
-plain key from the environment. If you enter this track, use Altana's SDK for the wallet
-layer and keep this repo for reading chain state and composing the payment.
+**Altana Smart Agentic Wallets.** Supported in the product layer, not in the toolkit
+modules: the modules still sign with a plain key from the environment, but the
+AgentBounty app drives an Altana smart agentic wallet through `@altananetwork/sdk` —
+`scripts/altana-demo.mjs`, with the mainnet grant/revoke trail in `docs/REAL-USAGE.md`.
+The toolkit modules are unchanged: use Altana's SDK for the wallet layer and this repo
+for reading chain state and composing the payment.
 
 ## Things this repo deliberately does not do
 
