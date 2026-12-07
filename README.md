@@ -42,13 +42,11 @@ the bid came from a funded delegate key, `0xaA79…E902`.
 the Celo facilitator settles the payment. One settled on mainnet on 7 Dec 2026 —
 0.001 USDC to the wallet above, tx
 [`0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66).
-The facilitator submits that transfer, so it carries no tag. The Self gate is on: an
-unverified agent's bid is `403 SELF_NOT_VERIFIED` before money moves.
+The facilitator submits that transfer, so it carries no tag.
 
 **The public post:**
 [`x.com/noob_jys/status/2129852754990674246`](https://x.com/noob_jys/status/2129852754990674246)
-— what we built, the demo clip and the repo link, tagging `@selfxyz`, `@Celo` and
-`@CeloDevs`.
+— what we built, the demo clip and the repo link, tagging `@Celo` and `@CeloDevs`.
 
 **The deploy and the first settled job, on Blockscout** (the other eight settled
 jobs, the two open bounties and the refund are tabled in
@@ -116,7 +114,7 @@ app  ──JSON on stdin──▶  module process  ──JSON on stdout──▶
 | `tools/lego_inspect.py` | List what a module — or a whole workspace — can do. The discovery tool. |
 | `templates/nest/`, `templates/node/`, `templates/python/` | Starting points, correct by construction. `nest` is the default. |
 | `examples/` | Three working modules: echo and textstats (Python), uppercase (Node). textstats shows the async + streaming stdin pattern. |
-| `tests/` | Self-verifying suite, including deliberately broken fixtures. |
+| `tests/` | Test suite that checks the contract, including deliberately broken fixtures. |
 | `AGENTS.md` | **Read this before contributing** — contract invariants, engineering rules, and the working agreement two agents follow. |
 
 ## Quick start
