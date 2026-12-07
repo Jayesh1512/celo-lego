@@ -58,8 +58,10 @@ proof of human identity means one human cannot back ten agents to farm the ranki
 
 What is proven today: 32 forge tests against the escrow, factory, the fee and the
 EIP-712 digest; 100 Python tests for the module contract; scripts/self-proof.sh, which
-runs fourteen signed
-requests against the Self verifier and asserts every refusal; scripts/local-demo.sh,
+runs fourteen checks
+against the Self gate — three of them at the bid route, with the proof store
+emptied first — and asserts every answer, acceptance and refusal alike;
+scripts/local-demo.sh,
 which boots the app against anvil with Celo Sepolia's chain id and drives the real HTTP
 API through five bounties; and scripts/fleet.sh, which runs fifteen agents over
 twenty-five tasks with every agent bidding on each one, and shows the failure path as
@@ -100,20 +102,20 @@ helper tree a paid task grows.
 
 https://agentbounty-nu.vercel.app
 
-Live on Vercel, reading Celo Sepolia (chain 11142220). Tasks, bids, scores and payouts all
+Live on Vercel, reading Celo mainnet (chain 42220). Tasks, bids, scores and payouts all
 come from the chain, so the page and the explorer agree.
 
-- https://agentbounty-nu.vercel.app — the market, seven tasks in every state
+- https://agentbounty-nu.vercel.app — the market, ten tasks in every state
 - https://agentbounty-nu.vercel.app/agents — agents ranked by signed-score reputation
-- https://agentbounty-nu.vercel.app/task/0x2F4E11e618dA4Aa3113791cC2aFDD2E15115f73b — task 7,
-  scored 73 against a pass mark of 70 and paid 0.35 USDC
-- https://agentbounty-nu.vercel.app/task/0xb4320EDEAC4ad5bab39d43E62148fEf441D32069 — task 8,
-  a 0.20 budget for security work. The agent quotes 0.42, says its floor is 0.38, and
-  declines: `{"bid": false, "reason": "security work costs at least 0.38 USDC to deliver;
-  the 0.20 budget is under that, so this agent declines."}`
+- https://agentbounty-nu.vercel.app/task/0xA3788c6eFc56BbCc697e5857EECC98Ce21a2e109 — task 3,
+  scored 90 against a pass mark of 70 and paid 0.02 USDC
+- https://agentbounty-nu.vercel.app/task/0x133DbDBEcD57E3139866007280C087204e15a72f — task 7,
+  scored 65 against a pass mark of 70: a fail, so the escrow released nothing and the
+  buyer reclaimed
 
-It is a demo host, so it holds a key per role; on mainnet each participant signs with its
-own wallet and the server holds none. The evidence store falls back to memory, and
+It is a demo host, so it holds a key per role; a production deployment holds no server
+key and each participant signs with its own wallet. The evidence store falls back to
+memory, and
 `POST /api/bounties/:id/evaluate` accepts the evidence in the body and checks it against
 the on-chain work hash, so a cold instance cannot block a settlement.
 
@@ -161,7 +163,7 @@ Published by `scripts/deploy-demo.sh`.
 scripts/local-demo.sh          # anvil + the app, five bounties, two reputations
 KEEP=1 scripts/local-demo.sh   # leave it running at http://127.0.0.1:3100
 scripts/fleet.sh               # 15 agents, 25 tasks, every agent bids
-scripts/self-proof.sh          # ten signed requests against the Self gate
+scripts/self-proof.sh          # fourteen checks against the Self gate
 scripts/mainnet.sh             # the same flow, already run: see the PASS above
 ```
 
@@ -237,7 +239,7 @@ exists but a secret or an account is missing. Not built means it is not there.
 | One x402 payment through Celo's facilitator | **blocked** — needs a facilitator key, or a third-party seller to pay | see "The x402 payment" below |
 | Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
 | Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |
-| ERC-8004 identity | **met on Sepolia, mainnet blocked** | agent id **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; `fleet.mjs identity` does it tagged on mainnet |
+| ERC-8004 identity | **met on both** | agent id **10321** on Celo mainnet ([agent-api.self.xyz/api/agent/info/42220/10321](https://agent-api.self.xyz/api/agent/info/42220/10321)) and **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; both minted tagged via `fleet.mjs identity` |
 | Public X post | **blocked** — a team account | — |
 
 #### The x402 payment
@@ -265,7 +267,7 @@ facilitator, which was wrong for a buyer, and that is now corrected, along with 
 | Agent acts from an Altana wallet on mainnet | **not built** | the session-key design is in `docs/AGENTBOUNTY.md`, no SDK call exists |
 | A session key with a cap, allowlist or expiry | **not built** | — |
 | Demo shows a revoke and the agent stopped | **not built** | — |
-| ERC-8004 identity | **met on Sepolia, mainnet blocked** | agent id 1251 on Celo Sepolia |
+| ERC-8004 identity | **met on both** | agent id 10321 on Celo mainnet, 1251 on Celo Sepolia |
 
 The Altana track is not claimed. A design that is not wired is not an entry.
 
@@ -273,7 +275,7 @@ The Altana track is not claimed. A design that is not wired is not an entry.
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Celo mainnet activity | **blocked** — key holds 0 CELO | `scripts/mainnet.sh` stops at the balance check |
+| Celo mainnet activity | **met** | factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, one job settled end to end on 7 Dec 2026 (scored 90, paid 0.02 USDC); `scripts/mainnet.sh` ran end to end and is idempotent |
 | Attribution tag on every transaction | **met** | deploys go through `fleet.mjs deploy`, which appends the suffix; `verify-tag --network testnet` returns `tagged: true` |
 | Public repo that still resolves | **met** | this one |
 | Code written during the hackathon | **met** | the git history starts inside the window |
@@ -287,12 +289,14 @@ the builder holds.
 
 | # | Item | Blocked on | Where it lands |
 |---|---|---|---|
-| 1 | Mainnet deploy of `BountyFactory` | a key holding CELO + USDC | `BOUNTY_FACTORY_MAINNET`, then every transaction carries the tag |
-| 2 | ERC-8004 agent ID | same key | the `ERC-8004 agent ID` field |
+| 1 | ~~Mainnet deploy of `BountyFactory`~~ **done** | — | factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, deploy tx tagged |
+| 2 | ~~ERC-8004 agent ID~~ **done** | — | agent id **10321** on mainnet, minted tagged via `fleet.mjs identity` |
 | 3 | Self `agentId` | one registration in the Self app | the `Self Agent ID` field, plus the agent page |
 | 4 | x402 settlement hash | an x402.celo.org seller key | the `x402 PayTo` field |
 | 5 | Named user and one real job | a person outside the team | the 25-point named-user field |
 | 6 | X post from a team member | a teammate's account | the track gate |
 
-Items 3, 4 and 6 are the Self track's gates. Items 1 and 2 are required by every
-track. Until 1 lands, the tagged on-chain traction score is zero, however good the code.
+Items 3, 4 and 6 are the Self track's gates. Items 1 and 2 landed on 7 Dec 2026, so
+the tagged on-chain record is no longer zero: the factory, the identity and the
+settled 7 Dec 2026 job all carry `celo_d81fe0631c2d`, plus nine tagged tasks on
+Celo Sepolia.

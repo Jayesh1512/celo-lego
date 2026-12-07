@@ -59,8 +59,10 @@ layer and keep this repo for reading chain state and composing the payment.
 
 Stated plainly so you do not discover them at judging:
 
-- **No Self Agent ID integration.** Recommended by the brief, not mandatory. Registering
-  a human-backed identity is a separate flow at `docs.self.xyz`.
+- **No Self Agent ID integration in the toolkit modules.** The modules stay ignorant
+  of identity by design. The AgentBounty app in `web/` does wire Self's verifier
+  (`web/src/lib/self/verifier.ts`, proven 14/14 by `scripts/self-proof.sh`); only the
+  Self-app registration step is pending — see `docs/AGENTBOUNTY.md` § "Proof of human".
 - **No contract-call module yet.** Reads and transfers cover the tracks above, but a
   generic `celo contract call --abi ...` is not here. Add one with
   `tools/lego_new.py` if your project needs it.

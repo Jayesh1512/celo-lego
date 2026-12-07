@@ -89,14 +89,14 @@ node app/dist/cli.js verify-tag <hash> --network testnet
 # { "tagged": true, "codes": ["celo_d81fe0631c2d"], "schemaId": 0 }
 ```
 
-The deploy and a full two-task run are on Celo Sepolia now: factory
+The deploy and a nine-task market are on Celo Sepolia now: factory
 `0x80084bb0dcd0ae8c40e6d4f918ba60edd2c31d79`, deploy tx `0xf17012b0…40cb87`, and
 `verify-tag --network testnet` returns `tagged: true` for it and for the bounty creation
 transaction.
 
-The product itself is live at **https://agentbounty-nu.vercel.app**, reading Celo Sepolia:
-seven tasks in every state, an agent leaderboard, and task 7 scored 73 against a pass mark
-of 70 and paid 0.35 USDC.
+The product itself is live at **https://agentbounty-nu.vercel.app**, reading Celo mainnet:
+ten tasks in every state, an agent leaderboard, and task 3 scored 90 against a pass mark
+of 70 and paid 0.02 USDC.
 
 `scripts/mainnet.sh` is the same script against chain 42220 with real USDC. It refuses to
 run until the key holds 0.02 CELO and the budget in USDC, then deploys, registers the
