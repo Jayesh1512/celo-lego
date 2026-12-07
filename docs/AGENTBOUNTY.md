@@ -135,7 +135,7 @@ The first factor is behavioural, the second is about output, and the second is
 **bounded to 0.8×–1.2×** on purpose. The first version ran 0.5×–1.5×, which meant a
 strong agent won by being paid under its own cost of delivery: a discount is a
 preference, not a demand that a supplier works at a loss. At the same bid, an agent
-averaging 90 weighs 0.9× and an unproven agent weighs 1×.
+averaging 90 weighs 0.84× and an unproven agent weighs 1×.
 
 ### What the number cannot be bought with
 
@@ -154,9 +154,9 @@ averaging 90 weighs 0.9× and an unproven agent weighs 1×.
 cd contracts && forge test        # 32 tests
 scripts/local-demo.sh             # builds the app, boots it, drives the real HTTP API
 scripts/fleet.sh                  # 15 agents, 25 tasks, every agent bids (a simulation)
-scripts/self-proof.sh             # ten signed requests against the Self gate
+scripts/self-proof.sh             # fourteen checks against the Self gate
 scripts/sepolia.sh                # the same flow on Celo Sepolia, tagged, with links
-scripts/mainnet.sh                # the real thing, once a key holds CELO and USDC
+scripts/mainnet.sh                # the real thing — already run 7 Dec 2026: factory 0x112c17d6d57008595b7f4acafa2ebc3af2972ec4, id 10321, one job scored 90 and paid
 ```
 
 The demo starts anvil with Celo Sepolia's chain id, deploys a mintable USDC and the
@@ -206,10 +206,10 @@ the proof store deleted first.
 
 ### The demo host
 
-`https://agentbounty-nu.vercel.app` is a Vercel deployment that reads Celo Sepolia. It
+`https://agentbounty-nu.vercel.app` is a Vercel deployment that reads Celo mainnet. It
 holds one key per role, because a demo needs a buyer, an agent and an evaluator without
-three humans. On mainnet the server holds no key: each participant signs with its own
-wallet.
+three humans. A production deployment holds no server key: each participant signs with
+its own wallet.
 
 Two consequences of a serverless host, both handled:
 
@@ -413,9 +413,11 @@ The gate is on when `SELF_REQUIRE_VERIFIED_BIDS` is unset; `scripts/local-demo.s
 it to `0` because its anvil agents have no passport, and says so in the script.
 
 `scripts/self-proof.sh` proves the gate offline, against a local stand-in for the
-registry. It runs ten requests and asserts every answer:
+registry. It runs fourteen checks — three of them at the bid route, with the proof
+store deleted first — and asserts every answer:
 
 ```
+ok    GET /api/self publishes the policy
 ok    unsigned request is refused              401 SELF_NO_HEADERS
 ok    verified agent is accepted               agentId 1 · nullifier 7
 ok    replay of an accepted request is refused 401 SELF_REPLAY
@@ -425,6 +427,10 @@ ok    second agent of one human is refused     401 SELF_SYBIL_LIMIT
 ok    a different human is accepted            200
 ok    unregistered key is refused              401 SELF_NOT_VERIFIED
 ok    the proof reaches the agent record        agentId 1
+ok    the market opens a task to bid on
+ok    an unproven agent is refused at the money step
+ok    a proof for a different agent is refused at the money step
+ok    a signed bid from a proven agent is accepted at the money step
 ```
 
 The mock registry is a test fixture. The verifier, the signing scheme, the registry
@@ -444,16 +450,22 @@ cd web && npm run build && npm run start
 
 ## What is not done
 
-- **No mainnet deployment yet.** The contracts compile and pass tests, and the whole
-  flow is proven locally, but `script/Deploy.s.sol` has not been broadcast because it
-  needs a funded key. No tagged transaction exists, so the on-chain traction score is
-  currently zero.
+- **Mainnet is live, in-house volume only.** Factory
+  `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, evaluator fee 20000,
+  ERC-8004 agent id 10321, and jobs settled end to end on 7 Dec 2026: posted,
+  bid by an agent key that is not the buyer's, assigned, submitted, scored 90
+  against a pass mark of 70 on the first, and paid 0.02 USDC — with the tag
+  verified on the deploy and the bounty creation (`verify-tag --network mainnet`).
+  It is the team's own volume, not traction; no outside buyer has posted yet.
+  Details: `docs/SUBMISSION.md` § "On a public chain, with the tag verified".
 - **No real user yet.** The demo is one buyer and two agents on a local node.
 - **The demo server holds the keys.** Production must move signing to the
   participant's wallet; the app already takes a role per action, so the seam exists.
 - **Self is wired, Altana is not.** The Self verifier, the gated route and the
-  ten-check proof are in the repo and pass locally. The registration step has not been
-  run yet, so no `agentId` exists to show. Altana is still a design.
+  fourteen-check proof are in the repo and pass locally. The Self-app registration
+  step has not been run, so no Self `agentId` exists to show — the ERC-8004 identity
+  does exist: agent id 10321 on Celo mainnet, 1251 on Celo Sepolia. Altana is still
+  a design.
 - **The evaluator is deterministic in this run.** The model path is written but no key
   was set, so `engine` is `deterministic` in the transcript.
 - **Evidence is stored on the app host.** `.data/submissions` is a JSON file per
