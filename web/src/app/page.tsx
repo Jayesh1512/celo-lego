@@ -4,6 +4,7 @@ import { market, platform, type BountyView } from '@/lib/bounty/workflow';
 import { leaderboard } from '@/lib/bounty/reputation';
 import { Monogram, ReputationMeter, TierChip } from '@/components/Reputation';
 import { short, statusClass, STATUS_LABEL, usdc, when } from '@/components/bits';
+import { resolveNetwork, factoryAddress } from '@/lib/chain/network';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +59,14 @@ export default async function Home() {
   let error: string | null = null;
   let agents: Awaited<ReturnType<typeof leaderboard>> = [];
   let marketInfo: Awaited<ReturnType<typeof platform>> | null = null;
+  let net = { isMainnet: true, explorer: 'https://celoscan.io' } as Awaited<ReturnType<typeof resolveNetwork>>;
+  let factory: string | null = null;
+
+  try {
+    net = resolveNetwork();
+    try { factory = factoryAddress(net); } catch { factory = null; }
+  } catch { /* the setup panel below explains what is missing */ }
+  const factoryHref = factory ? `${net.explorer}/address/${factory}` : null;
 
   try {
     rows = await market(50);
@@ -93,7 +102,11 @@ export default async function Home() {
         <div>
           <Totals rows={rows} evaluatorEarned={marketInfo?.fee.earnedUsdc ?? null} />
           <p className="hint" style={{ marginTop: 10 }}>
-            Read from the factory. Every row below is a live contract.
+            Read from the {net.isMainnet ? 'Celo Mainnet' : 'Celo Sepolia'} factory{' '}
+            {factoryHref && factory
+              ? <a href={factoryHref} target="_blank" rel="noreferrer">{short(factory)}</a>
+              : '(not configured)'}.
+            Every row below is a live contract.
           </p>
         </div>
       </section>

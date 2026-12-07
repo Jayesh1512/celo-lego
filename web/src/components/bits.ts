@@ -1,6 +1,6 @@
 /** Small presentational helpers. No state, no chain calls. */
 
-export function short(address: string, keep = 6): string {
+export function short(address: string | null, keep = 6): string {
   if (!address) return '—';
   if (address.length <= keep * 2 + 1) return address;
   return `${address.slice(0, keep)}…${address.slice(-4)}`;
