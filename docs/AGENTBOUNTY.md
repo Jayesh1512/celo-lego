@@ -185,6 +185,24 @@ factory deployed that way is real but uncounted. Deploys now go through
 the suffix. `node app/dist/cli.js verify-tag <hash> --network testnet` returns
 `tagged: true` for the escrow implementation and the factory on Celo Sepolia.
 
+### The demo host
+
+`https://agentbounty-nu.vercel.app` is a Vercel deployment that reads Celo Sepolia. It
+holds one key per role, because a demo needs a buyer, an agent and an evaluator without
+three humans. On mainnet the server holds no key: each participant signs with its own
+wallet.
+
+Two consequences of a serverless host, both handled:
+
+- the submission store is a file, with a copy in memory. A cold instance has neither, so
+  `POST /api/bounties/:id/evaluate` also accepts the evidence in the body and checks it
+  against the work hash the winner wrote on chain. A cold instance cannot block a
+  settlement, and it cannot score work that does not match the chain.
+- a wallet with too little CELO makes a Celo node answer `eth_estimateGas` with
+  "execution reverted for an unknown reason". `requireGas` now compares the balance with
+  the gas price before any write and returns `INSUFFICIENT_GAS` with the role and the
+  figure that needs funding.
+
 ### What this is not
 
 Written down because a judge should not have to find it out.

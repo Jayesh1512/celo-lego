@@ -11,6 +11,15 @@ import { join } from 'node:path';
 import type { Evidence } from './evidence';
 import type { Quote } from './estimator';
 
+/**
+ * A copy of the submission that outlives a failed write.
+ *
+ * On a serverless host the filesystem is read-only and each request may reach a
+ * cold instance, so a file is a courtesy and memory is the fallback. The chain still
+ * holds the hash; this only lets the evaluator see the report it is scoring.
+ */
+const memory = new Map<string, Evidence>();
+
 function dir(): string {
   return (process.env.BOUNTY_DATA_DIR ?? '.data').trim() || '.data';
 }
@@ -20,12 +29,17 @@ function fileFor(escrow: string): string {
 }
 
 export async function saveSubmission(escrow: string, evidence: Evidence, workHash: string): Promise<void> {
-  const path = fileFor(escrow);
-  await mkdir(join(dir(), 'submissions'), { recursive: true });
-  await writeFile(path, JSON.stringify({ escrow, workHash, evidence, at: new Date().toISOString() }, null, 2));
+  memory.set(escrow.toLowerCase(), evidence);
+  try {
+    const path = fileFor(escrow);
+    await mkdir(join(dir(), 'submissions'), { recursive: true });
+    await writeFile(path, JSON.stringify({ escrow, workHash, evidence, at: new Date().toISOString() }, null, 2));
+  } catch { /* read-only host: the copy in memory is all there is */ }
 }
 
 export async function loadSubmission(escrow: string): Promise<Evidence | null> {
+  const hit = memory.get(escrow.toLowerCase());
+  if (hit) return hit;
   try {
     const raw = JSON.parse(await readFile(fileFor(escrow), 'utf8')) as { evidence?: Evidence };
     return raw.evidence?.summary ? raw.evidence : null;
@@ -48,20 +62,30 @@ function quotesFile(escrow: string): string {
  */
 export async function saveQuote(escrow: string, quote: Quote): Promise<void> {
   if (!quote.agent) return;
-  const path = quotesFile(escrow);
-  await mkdir(join(dir(), 'quotes'), { recursive: true });
-  let all: Record<string, Quote> = {};
+  quotes.set(`${escrow.toLowerCase()}:${quote.agent.toLowerCase()}`, quote);
   try {
-    all = JSON.parse(await readFile(path, 'utf8')) as Record<string, Quote>;
-  } catch { /* first quote for this escrow */ }
-  all[quote.agent.toLowerCase()] = quote;
-  await writeFile(path, JSON.stringify(all, null, 2));
+    const path = quotesFile(escrow);
+    await mkdir(join(dir(), 'quotes'), { recursive: true });
+    let all: Record<string, Quote> = {};
+    try {
+      all = JSON.parse(await readFile(path, 'utf8')) as Record<string, Quote>;
+    } catch { /* first quote for this escrow */ }
+    all[quote.agent.toLowerCase()] = quote;
+    await writeFile(path, JSON.stringify(all, null, 2));
+  } catch { /* read-only host */ }
 }
 
+const quotes = new Map<string, Quote>();
+
 export async function loadQuotes(escrow: string): Promise<Record<string, Quote>> {
+  const out: Record<string, Quote> = {};
+  for (const [key, quote] of quotes) {
+    const [esc, agent] = key.split(':');
+    if (esc === escrow.toLowerCase()) out[agent] = quote;
+  }
   try {
-    return JSON.parse(await readFile(quotesFile(escrow), 'utf8')) as Record<string, Quote>;
+    return { ...(JSON.parse(await readFile(quotesFile(escrow), 'utf8')) as Record<string, Quote>), ...out };
   } catch {
-    return {};
+    return out;
   }
 }

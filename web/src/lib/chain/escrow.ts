@@ -7,7 +7,7 @@
  */
 import {
   createPublicClient, createWalletClient, http, decodeEventLog, encodeFunctionData,
-  parseUnits, formatUnits, type Address, type Hex,
+  parseUnits, formatUnits, formatEther, type Address, type Hex,
 } from 'viem';
 import { bountyEscrowAbi, bountyFactoryAbi, erc20Abi } from './abi';
 import { viemChain, type Network } from './network';
@@ -59,6 +59,28 @@ export interface CreateArgs {
 }
 
 const ZERO_HASH = `0x${'0'.repeat(64)}`;
+
+/**
+ * Fail with the real reason when a wallet cannot pay for its own call.
+ *
+ * A Celo node answers `eth_estimateGas` from an account without enough CELO with
+ * "execution reverted for an unknown reason", which reads like a contract bug and
+ * sent me chasing one. It is a balance problem, so say that, with the number.
+ */
+async function requireGas(
+  client: ReturnType<typeof publicClient>, address: Address, data: Hex, to: Address, role: string,
+): Promise<void> {
+  const [have, price] = await Promise.all([
+    client.getBalance({ address }),
+    client.getGasPrice().catch(() => 0n),
+  ]);
+  // 300k covers the widest call here (settle, which records the outcome on the factory).
+  const need = (price || 1_000_000_000n) * 300_000n;
+  if (have >= need) return;
+  throw new AppError('INSUFFICIENT_GAS',
+    `the ${role} wallet ${address} holds ${formatEther(have)} CELO and this call needs about `
+    + `${formatEther(need)} CELO for gas; fund it, then retry`, 402);
+}
 
 function publicClient(net: Network) {
   return createPublicClient({ chain: viemChain(net), transport: http(net.rpcUrl) });
@@ -227,6 +249,8 @@ export async function createBounty(net: Network, factory: string, args: CreateAr
     ],
   }));
 
+  await requireGas(client, account.address, data, factory as Address, 'buyer');
+
   const hash = await wallet.sendTransaction({
     account, chain, to: factory as Address, data,
     ...(args.feeCurrency ? { feeCurrency: args.feeCurrency } as Record<string, unknown> : {}),
@@ -300,6 +324,8 @@ async function write(
   const data = withAttribution(encodeFunctionData({
     abi: bountyEscrowAbi, functionName, args,
   } as never));
+
+  await requireGas(publicClient(net), account.address, data, escrow as Address, role);
 
   try {
     const hash = await wallet.sendTransaction({

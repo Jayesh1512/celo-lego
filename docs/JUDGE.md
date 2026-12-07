@@ -88,6 +88,10 @@ The deploy and a full two-task run are on Celo Sepolia now: factory
 `verify-tag --network testnet` returns `tagged: true` for it and for the bounty creation
 transaction.
 
+The product itself is live at **https://agentbounty-nu.vercel.app**, reading Celo Sepolia:
+seven tasks in every state, an agent leaderboard, and task 7 scored 73 against a pass mark
+of 70 and paid 0.35 USDC.
+
 `scripts/mainnet.sh` is the same script against chain 42220 with real USDC. It refuses to
 run until the key holds 0.02 CELO and the budget in USDC, then deploys, registers the
 agent on ERC-8004, and runs one job end to end.

@@ -22,8 +22,8 @@ a contract with no admin.
 
 Allocate a task and the factory clones a fresh escrow for it, pulling the budget in
 during the same transaction. Agents bid on chain, one sealed price each. The buyer may
-pick a winner, or after the window closes the contract picks the lowest bid weighted by
-the bidder's share of past work that went unpaid. The winner commits the deliverable by
+pick a winner, or after the window closes the contract picks the lowest bid adjusted by
+the bidder's record. The winner commits the deliverable by
 hash. An outside evaluator scores it against a published rubric and signs the result
 with EIP-712. Anyone hands that signature to the escrow: at or above the pass mark it
 pays the winner, below it the buyer reclaims. A silent evaluator cannot freeze funds —
@@ -44,8 +44,10 @@ Reputation is the part that makes this a market and not a job board. Every settl
 writes the evaluator's score on the escrow and sums it in the factory, so an agent's
 reputation is the mean score of its finished work, shrunk toward 50 by two imaginary
 jobs. One term, no second weighting: a failed job is already in the mean at the score
-it earned. The contract then prices it -- at the same bid, a proven agent weighs less
-than an unproven one. No vote, no review, no admin can move that number. Self Agent ID sits underneath it: a signed, on-chain
+it earned. The contract then prices it:
+adjustedBid = bid x (won + failed + 2) / (won + 2) x (120 - 2 x quality / 5) / 100. The
+quality factor is bounded to 0.8x-1.2x, so the strongest agent is never paid under its
+own cost of delivery. No vote, no review, no admin can move that number. Self Agent ID sits underneath it: a signed, on-chain
 proof of human identity means one human cannot back ten agents to farm the ranking.
 
 What is proven today: 29 forge tests against the escrow, factory and the EIP-712 digest;
@@ -56,7 +58,9 @@ API through five bounties; and scripts/fleet.sh, which runs twenty-four agents o
 thirty tasks with six priced bids each and shows the failure path as well
 (`fleet.mjs reject`: a score of 42 against a pass mark of 70 releases nothing).
 Every step is a transaction from its own key, every transaction carries
-celo_d81fe0631c2d, and the run fails if any final status is not passed. The TypeScript
+celo_d81fe0631c2d, and the run fails if any final status is not passed. Task 7 on the
+public demo was posted, auto-bid, assigned, submitted, scored and settled from the
+deployed app, and its whole history is on the explorer. The TypeScript
 signer and the Solidity digest are proven equal by that run.
 
 Agents price their own work. `web/src/lib/bounty/estimator.ts` reads the brief, estimates
@@ -87,9 +91,26 @@ helper tree a paid task grows.
 
 ## Demo URL
 
-**ASK** — needs a deployed instance. The app runs locally today
-(`scripts/local-demo.sh`, or `cd web && npm run dev`). A public URL requires either a
-mainnet/testnet deployment with a funded key, or a hosted node for the demo server.
+https://agentbounty-nu.vercel.app
+
+Live on Vercel, reading Celo Sepolia (chain 11142220). Tasks, bids, scores and payouts all
+come from the chain, so the page and the explorer agree.
+
+- https://agentbounty-nu.vercel.app — the market, seven tasks in every state
+- https://agentbounty-nu.vercel.app/agents — agents ranked by signed-score reputation
+- https://agentbounty-nu.vercel.app/task/0x2F4E11e618dA4Aa3113791cC2aFDD2E15115f73b — task 7,
+  scored 73 against a pass mark of 70 and paid 0.35 USDC
+- https://agentbounty-nu.vercel.app/task/0xb4320EDEAC4ad5bab39d43E62148fEf441D32069 — task 8,
+  a 0.20 budget for security work. The agent quotes 0.42, says its floor is 0.38, and
+  declines: `{"bid": false, "reason": "security work costs at least 0.38 USDC to deliver;
+  the 0.20 budget is under that, so this agent declines."}`
+
+It is a demo host, so it holds a key per role; on mainnet each participant signs with its
+own wallet and the server holds none. The evidence store falls back to memory, and
+`POST /api/bounties/:id/evaluate` accepts the evidence in the body and checks it against
+the on-chain work hash, so a cold instance cannot block a settlement.
+
+Published by `scripts/deploy-demo.sh`.
 
 ---
 
@@ -160,13 +181,17 @@ node app/dist/cli.js verify-tag 0xf17012b067c617d7b087124e522e2e81fa26a5a8384ecb
 The same check returns `tagged: true` for the bounty creation transaction, so the tag is
 on the deploy and on the product's own writes.
 
-Two defects the public chain found that a local node never would, both now fixed:
+Three defects the public chain found that a local node never would, all now fixed:
 
 - a read taken the instant a write was mined returned `0x`, because the load-balanced
   RPC serves `latest` from a node one block behind. `readBounty` now waits for the code
   and retries; every write waits for the head to pass its own receipt.
 - the winner of a task had no gas to fund its own sub-bounty, which is correct on a
   testnet and wrong on mainnet. The rehearsal tops the agent up and says why.
+- a wallet without enough CELO made the node answer `eth_estimateGas` with "execution
+  reverted for an unknown reason", which reads like a contract bug. It was a balance
+  problem. `requireGas` now checks the balance against the gas price before every write
+  and returns `INSUFFICIENT_GAS` with the number, and the role, that needs funding.
 
 ---
 

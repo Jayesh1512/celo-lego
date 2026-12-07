@@ -405,13 +405,18 @@ export async function quoteBid(escrow: string, agent: string, network?: string):
  * arithmetic after the fact.
  */
 export async function autoBid(
-  escrow: string, agent: string, network?: string,
+  escrow: string, signer: string, network?: string,
 ): Promise<{ bid: Awaited<ReturnType<typeof bidOnBounty>>; quote: Quote }> {
-  const quote = await quoteBid(escrow, agent, network);
+  // `signer` is a role name or a bare address. The role is what finds the key, so it
+  // must survive to the bid; the address is only what reads the agent's record.
+  const address = signer.startsWith('0x') ? signer : addressFor(signer);
+  if (!address) throw new AppError('NO_PRIVATE_KEY', `no key for ${signer}`, 503);
+
+  const quote = await quoteBid(escrow, address, network);
   if (!quote.bid) {
     throw new AppError('BID_DECLINED', quote.rationale, 409);
   }
-  const bid = await bidOnBounty(escrow, quote.bidUsdc.toFixed(2), network, agent);
+  const bid = await bidOnBounty(escrow, quote.bidUsdc.toFixed(2), network, signer);
   await saveQuote(escrow, quote);
   return { bid, quote };
 }

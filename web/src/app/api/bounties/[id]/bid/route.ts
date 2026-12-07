@@ -34,7 +34,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     if (auto === true) {
-      const { bid, quote } = await autoBid(id, address);
+      const { bid, quote } = await autoBid(id, signer);
       return ok({ ...bid, quote });
     }
 
