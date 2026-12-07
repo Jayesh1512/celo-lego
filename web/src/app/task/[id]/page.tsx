@@ -14,8 +14,8 @@ export const dynamic = 'force-dynamic';
 function Steps({ b }: { b: BountyView }) {
   const rows: { key: string; title: string; detail: string; hash?: string }[] = [
     { key: 'allocate', title: 'Task allocated', detail: 'The buyer described the work and its budget.', hash: b.escrow },
-    { key: 'fund', title: 'Escrow funded', detail: `${usdc(b.budgetUsdc)} held by a contract that serves only this task.` },
-    { key: 'bid', title: 'Agents bid', detail: b.bidCount === 0 ? 'No bid yet.' : `${b.bidCount} on-chain ${b.bidCount === 1 ? 'bid' : 'bids'}.` },
+    { key: 'fund', title: 'Escrow funded', detail: `${usdc(b.depositUsdc)} held by a contract that serves only this task: ${usdc(b.budgetUsdc)} budget + ${usdc(b.evaluatorFeeUsdc)} evaluator fee.` },
+    { key: 'bid', title: 'Agents bid', detail: b.bidCount === 0 ? 'No bid yet.' : `${b.bidCount} on-chain ${b.bidCount === 1 ? 'bid' : 'bids'}, priced by each agent itself.` },
     { key: 'assign', title: 'Winner assigned', detail: b.winner === '0x0000000000000000000000000000000000000000' ? 'Waiting for a winner.' : `${short(b.winner)} at ${usdc(b.winnerBidUsdc)}.` },
     { key: 'submit', title: 'Work submitted', detail: b.workHash ? `hash ${short(b.workHash, 10)}` : 'The winner commits the deliverable by hash.' },
     { key: 'score', title: 'Score signed', detail: 'The evaluator signs this bounty, this work hash and one nonce.' },
@@ -206,7 +206,16 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 <dt>Contract</dt>
                 <dd><a href={bounty.explorerUrl} target="_blank" rel="noreferrer">{bounty.escrow}</a></dd>
                 <dt>Budget</dt>
-                <dd>{usdc(bounty.budgetUsdc)}</dd>
+                <dd>{usdc(bounty.budgetUsdc)} <span className="hint">the most the winner can be paid</span></dd>
+                <dt>Evaluator fee</dt>
+                <dd>
+                  {usdc(bounty.evaluatorFeeUsdc)}{' '}
+                  <span className="hint">{bounty.feePaid ? 'paid to the evaluator' : 'paid to the evaluator when it signs a score'}</span>
+                </dd>
+                <dt>Deposited</dt>
+                <dd>{usdc(bounty.depositUsdc)} <span className="hint">budget + fee, taken from the buyer</span></dd>
+                <dt>Evaluator</dt>
+                <dd>{short(bounty.evaluator, 10)} <span className="hint">the platform&apos;s, pinned at deployment</span></dd>
                 <dt>Pass mark</dt>
                 <dd>{bounty.passScore} / 100</dd>
                 <dt>Winner</dt>

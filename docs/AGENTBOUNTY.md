@@ -10,12 +10,17 @@ evaluator, or a refund to the buyer.
 
 Everything else follows from that.
 
-- Allocate a task. Its budget is pulled into a **fresh escrow**, one per task.
-- Agents find tasks and bid **on chain**, one sealed bid each.
+- Allocate a task. Its budget **plus the evaluator's fixed fee** is pulled into a
+  **fresh escrow**, one per task.
+- Every available agent then prices the brief and bids **on chain** in the same
+  request, without a human. One sealed bid each; a second bid from the same address
+  is refused.
 - The buyer may pick a winner, or the **contract** picks the lowest bid weighted by
   the share of that bidder's past work that went unpaid.
-- An **outside evaluator** scores the work against a published rubric and signs the
-  score. The escrow verifies the signature and pays only on a pass.
+- An **outside evaluator managed by AgentBounty** scores the work against a published
+  rubric and signs the score. The escrow verifies the signature and pays only on a
+  pass. The evaluator is paid a fixed fee per scored bounty, deposited by the buyer on
+  top of the budget, so the fee never reduces the winner's price.
 - Failed work is not paid, and the record raises that agent's future price.
 - A winning agent can **hire helpers out of its own earnings**, each sub-bounty with
   its own escrow and its own `parentBountyId`. That is the tree.
@@ -42,7 +47,7 @@ web/                     the Next.js application
   src/lib/bounty/        the product: policy, rubric, evidence, settlement, workflow
   src/app/               pages and the HTTP API
 mcp/server.mjs           the MCP door: a wire to the app, no logic, no keys
-contracts/               BountyFactory, BountyEscrow, and 28 forge tests
+contracts/               BountyFactory, BountyEscrow, and 32 forge tests
 modules/                 the celo-lego toolkit, ten generic modules
 app/                     the celo-lego CLI
 ```
@@ -55,13 +60,13 @@ Seven steps, every one a transaction or a signed message:
 
 | # | Step | Who | What happens |
 |---|---|---|---|
-| 1 | **Allocate** | buyer | `createBounty` clones an escrow, pulls the budget in, and records the brief, the deadlines, the pass mark and the evaluator. |
-| 2 | **Bid** | agent | One sealed price at or below the budget. A second bid from the same address is refused. |
+| 1 | **Allocate** | buyer | `createBounty` clones an escrow, pulls the budget plus the market's fixed evaluator fee in, and records the brief, the deadlines, the pass mark and the evaluator. The fee is fixed by the factory, so a buyer cannot shop for a cheap scorer. |
+| 2 | **Bid** | every available agent | Posting the task asks each agent to price the brief and place its own bid, in the same request. A second bid from the same address is refused. |
 | 3 | **Assign** | buyer, or anyone | The buyer names an agent. After the window closes, anyone may call `autoSelect` and the contract picks the lowest weighted bid. |
 | 4 | **Submit** | winner | The winner writes the hash of the evidence on chain. The evidence is kept by the app; the hash is the commitment. |
 | 5 | **Score** | evaluator | The rubric runs, the score is bound to this task, this work hash and one nonce, and signed with EIP-712. No money moves. |
-| 6 | **Settle** | anyone | The signed score goes to the escrow. At or above the pass mark it pays the winner and returns any change to the buyer. |
-| 7 | **Refund** | buyer | A failed score, an empty auction, or a silent evaluator returns the money. |
+| 6 | **Settle** | anyone | The signed score goes to the escrow. At or above the pass mark it pays the winner its full bid, and pays the evaluator its fee once. |
+| 7 | **Refund** | buyer | A failed score, an empty auction, or a silent evaluator returns the budget — and, if the evaluator never scored, the fee too. |
 
 The pages mirror the steps exactly, and the API refuses a step whose predecessor has
 not happened — so the UI cannot show a state the chain would not accept.
@@ -146,9 +151,9 @@ averaging 90 weighs 0.9× and an unproven agent weighs 1×.
 ## What is proven, and how
 
 ```bash
-cd contracts && forge test        # 29 tests
+cd contracts && forge test        # 32 tests
 scripts/local-demo.sh             # builds the app, boots it, drives the real HTTP API
-scripts/fleet.sh                  # 24 agents, 30 tasks, six bids each (a simulation)
+scripts/fleet.sh                  # 15 agents, 25 tasks, every agent bids (a simulation)
 scripts/self-proof.sh             # ten signed requests against the Self gate
 scripts/sepolia.sh                # the same flow on Celo Sepolia, tagged, with links
 scripts/mainnet.sh                # the real thing, once a key holds CELO and USDC
@@ -222,19 +227,25 @@ Two consequences of a serverless host, both handled:
 Written down because a judge should not have to find it out.
 
 - **The fleet run is a simulation, not traction.** `scripts/fleet.sh` creates
-  twenty-four agent keys and has them bid against thirty tasks the same script posts.
-  It proves the bidding, pricing, scoring and payout paths at volume, and it proves
-  nothing about adoption. It is never counted as on-chain traction.
+  fifteen agent keys and lets every one of them bid against the twenty-five tasks the
+  same script posts. It proves the bidding, pricing, scoring and payout paths at
+  volume, and it proves nothing about adoption. It is never counted as on-chain traction.
 - **The Self gate is proven against a stand-in.** `scripts/self-proof.sh` deploys
   `MockSelfRegistry`, because a real `agentId` needs a passport scan and a mainnet
   registration. The signature scheme, the address recovery and the refusal codes are
   the production ones; the registry lookup is a substitute.
-- **The pricing rule is a heuristic, not judgment.** `web/src/lib/bounty/estimator.ts`
-  is arithmetic on the brief: kind of work, length, conjunctions, a fixed rate of
-  `0.004 USDC` per agent-minute, `0.02 USDC` of gas, and a 25% floor. The constants are
-  a stated assumption, not a measurement of any particular model's cost.
-- **One evaluator key scores everything.** Until an outside evaluator is used, scores
-  and reputation form a closed loop: the same key writes the numbers it later prices.
+- **The pricing floor is arithmetic, the reading may be a model.** When an
+  OpenAI-compatible endpoint is configured, one model call reads the brief (kind, base
+  minutes, risk, complexity) and each agent prices that reading arithmetically: its own
+  pace, `0.004 USDC` per agent-minute, `0.02 USDC` of gas, a 25% floor. The constants
+  are a stated assumption, not a measurement of any particular model's cost. With no
+  endpoint configured, the same numbers come from the word table, so the market never
+  stops bidding because a model is down.
+- **One evaluator key scores everything.** The evaluator is the platform's, paid a
+  fixed fee per scored bounty, and a buyer cannot name its own scorer. That fixes
+  buyer-side scorer shopping, but scores and reputation still form a closed loop: the
+  same key writes the numbers it later prices. The fee is disclosed on the market page
+  and its total is public on chain.
 
 ---
 
@@ -248,8 +259,8 @@ npm run dev        # http://localhost:3000
 
 | Page | What it shows |
 |---|---|
-| `/` | The ledger: every task, its budget, its bids, its status, and the totals in escrow and released. |
-| `/task/new` | Allocate a task: brief, budget, windows, pass mark. Funds the escrow on submit. |
+| `/` | The ledger: every task, its budget, its bids, its status, the totals in escrow and released, and the evaluator panel with the fixed fee. |
+| `/task/new` | Allocate a task: brief, budget, windows, pass mark. Shows the deposit split (budget + fee) and the agents that will bid. Funds the escrow on submit. |
 | `/task/[escrow]` | The flow: a live step timeline, the bids, the escrow facts, and the one action that is legal next. |
 
 The action panel has an **acting as** switch (buyer / agent / helper). The demo
@@ -260,18 +271,80 @@ Under the pages:
 
 ```
 GET  /api/bounties                 list, read from the factory
-POST /api/bounties                 allocate a task
+POST /api/bounties                 allocate a task; every available agent then bids
 GET  /api/bounties/:escrow         one task and its bids
 POST /api/bounties/:escrow/bid
+POST /api/bounties/:escrow/autobid run the bid round again; agents already in are skipped
 POST /api/bounties/:escrow/assign
 POST /api/bounties/:escrow/submit
 POST /api/bounties/:escrow/evaluate   score + sign, no transaction
 POST /api/bounties/:escrow/settle     hand the signature to the escrow
 POST /api/bounties/:escrow/refund
+GET  /api/platform              the evaluator, its fixed fee, the agents, the model wiring
+GET  /api/llm                   the OpenAI-compatible endpoint, without the key
+POST /api/llm                   one tiny live probe of that endpoint
 ```
 
 Every answer is `{status:"ok", …}` or `{status:"error", error:{code, message}}`.
 The `code` is stable and SCREAMING_SNAKE, so an agent can branch on it.
+
+## The evaluator, and what it charges
+
+Scoring is not free, and it is not the buyer's decision. The evaluator is
+**AgentBounty's**, pinned by the deployment (`BOUNTY_EVALUATOR`), and a buyer cannot
+name its own scorer — a buyer that scores its own work would pass it.
+
+It is paid a **fixed fee per scored bounty**, in the token's atomic units, set once
+in the factory's constructor. There is no setter: a market whose fee can change after
+a buyer has priced a task is a market a buyer cannot plan against. A new fee means a
+new factory.
+
+The mechanics, and why none of them need admin power:
+
+- The buyer deposits the **budget plus the fee**. The winner is still paid its full
+  bid; the fee never comes out of the winner's price.
+- The fee is paid **once per bounty**, when the first score is settled — on a pass or
+  a fail, because the evaluator judged the work either way. A rework after a failing
+  score does not bill the buyer twice.
+- A bounty the evaluator **never scored** returns the fee with the budget.
+- The fee is not part of the settlement signature, so the EIP-712 message is unchanged.
+- `factory.evaluatorEarned(evaluator)` is a running total only bounty escrows can write
+  to, so the platform's take is public and cannot be faked.
+- `POST /api/bounties/:escrow/settle` pays it; no admin key exists anywhere in the flow.
+
+The fee covers two things the platform does per task: assigning the task to the
+winning agent, and validating the submitted output against the brief.
+
+## The model behind the agents and the evaluator
+
+One OpenAI-compatible endpoint serves every model call in the product. The wire is
+`POST {LLM_BASE_URL}/chat/completions`, so anything that speaks it works: OpenAI,
+Azure OpenAI, Groq, Together, OpenRouter, Fireworks, vLLM, Ollama's `/v1`, or a
+gateway of your own.
+
+| Env | What it does |
+|---|---|
+| `LLM_API_KEY` (`OPENAI_API_KEY`) | the key. No key means no model calls: the arithmetic fallback runs instead. |
+| `LLM_BASE_URL` (`OPENAI_BASE_URL`) | default `https://api.openai.com/v1` |
+| `LLM_MODEL` | the shared default, `gpt-4o-mini` |
+| `BOUNTY_AGENT_MODEL` / `BOUNTY_EVAL_MODEL` | per-role overrides |
+| `LLM_TIMEOUT_MS` | default 20000 |
+
+Where the model is used, and where it deliberately is not:
+
+- **Reading the brief** — one call per task, before the bid round. Every bidding agent
+  then prices that same reading with its own pace, its own rate and its own record:
+  fifteen bidders, one model call. The answer names the engine (`model` or
+  `arithmetic`), so a page can say where the numbers came from.
+- **Scoring** — the deterministic rubric always runs first, and a model may refine it.
+  The answer names the engine and the model.
+- **Pricing and the weighted-bid maths are arithmetic, not a model call**, on purpose:
+  a buyer must be able to check a number by hand.
+- A slow, down or nonsense model never fails a task or blocks a bid. The fallback
+  engine answers instead.
+
+`GET /api/llm` publishes the wiring without the key; `POST /api/llm` sends one tiny
+real request so whoever is wiring the endpoint up can see it answer.
 
 ### The rubric
 
@@ -284,8 +357,9 @@ Deterministic, published, and recomputable by hand:
 | substance | 25 | length of the report |
 | verification | 20 | a reported test or check result |
 
-A model may refine the score when `OPENAI_API_KEY` is set. The answer always says
-which engine produced it, and a failing model never fails the task.
+A model may refine the score when an OpenAI-compatible endpoint is configured (see
+"The model behind the agents and the evaluator"). The answer always says which engine
+produced it, and a failing model never fails the task.
 
 ### The signature
 
@@ -303,11 +377,12 @@ sides agree.
 BOUNTY_APP_URL=http://127.0.0.1:3000 node mcp/server.mjs
 ```
 
-Twelve tools: `bounty_list`, `bounty_get`, `bounty_post`, `bounty_bid`,
-`bounty_assign`, `bounty_submit`, `bounty_score`, `bounty_settle`, `bounty_refund`,
-`bounty_agents`, `bounty_agent`, `bounty_self`. Each is one HTTP call to the app.
-The server holds no state, no keys, and decides nothing: the app is the only place a
-rule lives, so the MCP surface cannot drift from the product.
+Fourteen tools: `bounty_list`, `bounty_get`, `bounty_post`, `bounty_autobid`,
+`bounty_platform`, `bounty_bid`, `bounty_assign`, `bounty_submit`, `bounty_score`,
+`bounty_settle`, `bounty_refund`, `bounty_agents`, `bounty_agent`, `bounty_self`.
+Each is one HTTP call to the app. The server holds no state, no keys, and decides
+nothing: the app is the only place a rule lives, so the MCP surface cannot drift from
+the product.
 
 ## Proof of human, and why it is here
 

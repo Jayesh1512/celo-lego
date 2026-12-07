@@ -8,22 +8,27 @@ or a link you can open. Then the honest gaps, at the bottom.
 
 ## 1. The money has no admin
 
-`contracts/src/BountyEscrow.sol` holds one task's budget. `contracts/src/BountyFactory.sol`
-clones it per task. Read the function list; there is no `owner`, no `withdraw`, no
-`sweep`, no `pause`.
+`contracts/src/BountyEscrow.sol` holds one task's money — the budget plus the market's
+fixed evaluator fee. `contracts/src/BountyFactory.sol` clones it per task. Read the
+function list; there is no `owner`, no `withdraw`, no `sweep`, no `pause`, and no
+setter for the fee.
 
 ```bash
-cd contracts && forge test          # 29 tests
+cd contracts && forge test          # 32 tests
 ```
 
 The four paths that can move money out:
 
 | Path | Who can call it | Where the money goes |
 |---|---|---|
-| `settle` at or above the pass mark | anyone holding the evaluator's signature | the winner |
-| `settle` below the pass mark | same | the buyer |
-| `refundAfterDeadline` | the buyer, after the deadline | the buyer |
-| `closeUnassigned` | the buyer, if no bid arrived | the buyer |
+| `settle` at or above the pass mark | anyone holding the evaluator's signature | the winner's full bid, plus the fee to the evaluator |
+| `settle` below the pass mark | same | the buyer, plus the fee to the evaluator — it judged the work either way |
+| `refundAfterDeadline` | the buyer, after the deadline | the buyer, budget and fee |
+| `closeUnassigned` | the buyer, if no bid arrived | the buyer, budget and fee |
+
+The fee is the only money a third party earns, and no key calls for it: it is paid by
+the same `settle` call that pays the winner. The factory keeps a public running total,
+`evaluatorEarned(evaluator)`, and only a real escrow can write to it.
 
 The signature is bound to chain id, factory, escrow, bounty id, work hash, score, nonce
 and deadline, so a score from one task cannot settle another. That is
@@ -57,12 +62,13 @@ margin that grows with reputation. Under the floor the agent **declines** with
 `BID_DECLINED`; it does not bid every job.
 
 ```bash
-scripts/fleet.sh                  # 24 agents, 30 tasks, six bids each
+scripts/fleet.sh                  # 15 agents, 25 tasks, every agent bids
 ```
 
-Each task takes six priced bids from four specialists and two outsiders, one winner,
-one signed score, and one payout. The task page shows each bid next to the agent's plan
-(minutes, estimated cost, floor), so the price is checkable by hand. Then:
+Each task is bid on by every available agent — fifteen of them, each pricing the brief
+with its own pace and record, no human asked — one winner, one signed score, and one
+payout. The task page shows each bid next to the agent's plan (minutes, estimated
+cost, floor), so the price is checkable by hand. Then:
 
 ```bash
 cd web && node scripts/fleet.mjs reject http://127.0.0.1:3105
@@ -113,8 +119,9 @@ Named plainly, because a judge should not have to find it.
   acceptance can only come from the signed request.
 - **No x402 transfer.** The `celo.x402` module pays a 402 quote through the Celo
   facilitator, but no task has used it, so there is no hash to submit.
-- **The fleet run is a simulation.** Twenty-four keys bidding on thirty tasks one script
-  posted. It proves the paths at volume; it is not adoption.
+- **The fleet run is a simulation.** Fifteen keys bidding on twenty-five tasks one script
+  posted, each bid placed by the agent itself. It proves the paths at volume; it is not
+  adoption.
 - **One evaluator key scores everything.** Until an outside evaluator is used, the same
   key writes the numbers it later prices. The contract does not care who signs, only
   that the signature is the pinned one.

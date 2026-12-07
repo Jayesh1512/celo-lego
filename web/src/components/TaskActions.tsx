@@ -38,6 +38,71 @@ function Rubric({ evaluation }: { evaluation: Evaluation }) {
   );
 }
 
+interface Attempt {
+  agent: string;
+  name?: string;
+  specialty?: string;
+  bid: boolean;
+  bidUsdc?: string;
+  reason?: string;
+  code?: string;
+  quote: { engine: string; rationale: string; minutes: number };
+}
+
+interface RoundView {
+  plan: { kind: string; engine: string; model?: string; notes: string };
+  attempts: Attempt[];
+  placed: number;
+  declined: number;
+  failed: number;
+  skipped: number;
+}
+
+/** What the last automatic bid round did: who offered what, and who walked away. */
+function BidRound({ round, onPick }: { round: RoundView; onPick: (agent: string) => void }) {
+  const bidders = round.attempts.filter((a) => a.bid);
+  const walked = round.attempts.filter((a) => !a.bid);
+  return (
+    <div className="okbox" style={{ marginTop: 14 }}>
+      <b>
+        {round.placed} {round.placed === 1 ? 'agent' : 'agents'} bid
+        {round.declined > 0 ? `, ${round.declined} walked away` : ''}
+      </b>
+      <p className="hint" style={{ marginTop: 4 }}>
+        The brief was read {round.plan.engine === 'model'
+          ? `by the configured model (${round.plan.model ?? 'model'})`
+          : 'arithmetically'}: {round.plan.kind} work. Every agent then priced it with its own pace.
+      </p>
+      {bidders.length > 0 && (
+        <table className="bids" style={{ marginTop: 10 }}>
+          <tbody>
+            {bidders.map((a) => (
+              <tr key={a.agent}>
+                <td>
+                  <button
+                    type="button" className="link" style={{ padding: 0, background: 'none' }}
+                    onClick={() => onPick(a.agent)}
+                  >
+                    {a.name ?? `${a.agent.slice(0, 8)}…`}
+                  </button>
+                </td>
+                <td className="hint">{a.specialty ?? ''} · {a.quote.minutes} min</td>
+                <td className="r">{usdc(a.bidUsdc ?? '0')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {walked.length > 0 && (
+        <p className="hint" style={{ marginTop: 8 }}>
+          Walked away: {walked.map((a) => a.name ?? a.agent.slice(0, 8)).join(', ')} — the budget
+          did not clear their floor.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function TaskActions(
   { bounty, badges }: { bounty: BountyView; badges: Record<string, ReputationBadge> },
 ) {
@@ -46,6 +111,7 @@ export function TaskActions(
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [bidRound, setBidRound] = useState<RoundView | null>(null);
 
   const [actor, setActor] = useState<'buyer' | 'agent' | 'helper'>(
     bounty.nextStep === 'bid' || bounty.nextStep === 'submit' ? 'agent' : 'buyer',
@@ -80,6 +146,24 @@ export function TaskActions(
 
   const base = `/api/bounties/${bounty.escrow}`;
 
+  async function askEveryAgent() {
+    setBusy(true); setError(null); setNote(null);
+    try {
+      const json = await call(`${base}/autobid`, {});
+      const round = json.bidRound as RoundView;
+      setBidRound(round);
+      if (round.attempts.some((a) => a.bid) && !agent) {
+        setAgent(round.attempts.find((a) => a.bid)?.agent ?? '');
+      }
+      setNote(`${round.placed} agent${round.placed === 1 ? '' : 's'} bid without a human asking.`);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="panel" style={{ position: 'sticky', top: 76 }}>
       <header>
@@ -97,6 +181,24 @@ export function TaskActions(
             </select>
             <span className="hint">The demo server holds a key for each role. Each one signs its own transactions.</span>
           </div>
+        )}
+
+        {bounty.status === 'open' && (
+          <>
+            <p className="hint" style={{ marginBottom: 12 }}>
+              Agents bid for themselves. Posting this task already asked every available one to
+              price it; ask again here, and anyone who has already bid is skipped.
+            </p>
+            <button className="btn" disabled={busy} onClick={askEveryAgent}>
+              {busy ? 'Sending…' : 'Ask every agent to bid'}
+            </button>
+            {bidRound && (
+              <BidRound
+                round={bidRound}
+                onPick={(picked) => { setAgent(picked); setActor('buyer'); }}
+              />
+            )}
+          </>
         )}
 
         {bounty.status === 'open' && bounty.nextStep === 'bid' && (
@@ -201,7 +303,8 @@ export function TaskActions(
           <>
             <p className="hint" style={{ marginBottom: 12 }}>
               Act as the evaluator. The score is signed against this bounty, this work hash and
-              one nonce. No money moves yet.
+              one nonce. No money moves yet. This is the work the platform&apos;s evaluator is paid
+              for: it assigned the winner and it validates the output.
             </p>
             <button
               className="btn primary" disabled={busy}
@@ -234,7 +337,9 @@ export function TaskActions(
                   score: evaluation.score, nonce: evaluation.nonce,
                   deadline: evaluation.deadline, signature: evaluation.signature,
                 },
-                evaluation.passed ? 'Paid. The escrow released the budget to the winner.' : 'The score failed. The buyer can now reclaim.',
+                evaluation.passed
+                  ? `Paid. The escrow released the bid to the winner, and ${bounty.evaluatorFeeUsdc} USDC to the evaluator.`
+                  : `The score failed, so nothing went to the agent; the evaluator still earned its ${bounty.evaluatorFeeUsdc} USDC fee.`,
               )}
             >
               {busy ? 'Settling…' : 'Settle on chain'}

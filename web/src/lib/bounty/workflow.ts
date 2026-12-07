@@ -17,7 +17,7 @@ import {
   resolveNetwork, factoryAddress, tokenAddress, evaluatorAddress, type Network,
 } from '../chain/network';
 import { addressFor, attributionTag, fleetRoster, type Role } from '../chain/wallet';
-import { reputationOf } from '../chain/escrow';
+import { evaluatorEarnedOf, evaluatorFeeOf, reputationOf } from '../chain/escrow';
 import { AppError } from './errors';
 import { readEvidence, workHashOf, type Evidence } from './evidence';
 import {
@@ -26,9 +26,10 @@ import {
 } from './policy';
 import { judge } from './rubric';
 import { freshNonce, settlementDeadline, signSettlement } from './settlement';
-import { estimateBid, type Quote } from './estimator';
+import { estimateBid, planTask, type Quote, type TaskPlan } from './estimator';
+import { describe as describeLlm } from '../llm/provider';
 import { loadSubmission, saveQuote, saveSubmission } from './store';
-import type { BountyView, Evaluation, NextStep } from './types';
+import type { BidAttempt, BidRound, BountyView, Evaluation, NextStep, PlatformInfo } from './types';
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
@@ -48,6 +49,8 @@ export interface AllocateInput {
   evaluator?: unknown;
   network?: unknown;
   payer?: Actor;
+  /** Set false to create the task without the automatic bidding round. */
+  autoBid?: unknown;
 }
 
 const decimalsCache = new Map<string, number>();
@@ -82,6 +85,10 @@ async function toView(net: Network, b: BountyRecord): Promise<BountyView> {
     tokenSymbol: 'USDC',
     budget: b.budget,
     budgetUsdc: fromAtomic(b.budget, decimals),
+    evaluatorFee: b.evaluatorFee,
+    evaluatorFeeUsdc: fromAtomic(b.evaluatorFee, decimals),
+    depositUsdc: fromAtomic(BigInt(b.budget) + BigInt(b.evaluatorFee), decimals),
+    feePaid: b.feePaid,
     evaluator: b.evaluator,
     winner: b.winner,
     winnerBid: b.winnerBid,
@@ -137,8 +144,17 @@ export async function market(limit = 50, network?: string): Promise<BountyView[]
   return Promise.all(rows.map((b) => toView(net, b)));
 }
 
-/** Step 1: allocate a task. The money leaves the buyer's balance and lands in a new escrow. */
-export async function allocateTask(input: AllocateInput): Promise<BountyView & { hash: string; attributionTag: string }> {
+/**
+ * Step 1: allocate a task. The money leaves the buyer's balance and lands in a new
+ * escrow — the budget, plus this market's fixed evaluator fee.
+ *
+ * Allocating is also when the market answers. Unless `autoBid: false` says otherwise,
+ * every available agent prices the brief and bids for it in the same call, so a buyer
+ * posts a problem and receives competing offers without asking anyone to bid.
+ */
+export async function allocateTask(
+  input: AllocateInput,
+): Promise<BountyView & { hash: string; attributionTag: string; bidRound: BidRound | null; bidRoundError: string | null }> {
   const net = networkOf(input.network);
   const task = readTask(input.task);
   const budgetUsdc = readBudget(input.budgetUsdc);
@@ -182,8 +198,24 @@ export async function allocateTask(input: AllocateInput): Promise<BountyView & {
     parentBountyId,
   }, input.payer === 'agent' ? 'agent' : 'buyer');
 
+  // The escrow exists and is funded. Now the market answers: every available agent
+  // prices this exact brief and bids its own number. A failure here never loses the
+  // task — the buyer can run the same round again from the task page.
+  let bidRound: BidRound | null = null;
+  let bidRoundError: string | null = null;
+  const wantsBids = input.autoBid !== false && input.autoBid !== 'false' && input.autoBid !== 0;
+  if (wantsBids) {
+    try {
+      bidRound = await runBidRound(created.escrow, net.name);
+    } catch (err) {
+      bidRoundError = err instanceof AppError
+        ? `${err.code}: ${err.message}`
+        : err instanceof Error ? err.message : String(err);
+    }
+  }
+
   const view = await toView(net, await readBounty(net, created.escrow));
-  return { ...view, hash: created.hash, attributionTag: attributionTag() };
+  return { ...view, hash: created.hash, attributionTag: attributionTag(), bidRound, bidRoundError };
 }
 
 /** Step 2: place a bid. One sealed price, at or below the budget. */
@@ -305,6 +337,7 @@ export async function evaluateSubmission(
   return {
     escrow, bountyId: b.bountyId, workHash, score: verdict.score, passed: verdict.passed,
     passScore: b.passScore, rationale: verdict.rationale, engine: verdict.engine,
+    ...(verdict.model ? { model: verdict.model } : {}),
     rubric: verdict.rubric, signature: signed.signature, digest: signed.digest,
     evaluator: signed.evaluator, nonce: signed.nonce, deadline: signed.deadline,
   };
@@ -378,11 +411,14 @@ export type { Role };
  * Read-only: nothing is signed and nothing moves. The agent's own reputation comes
  * from the factory, so a proven agent prices higher than a new one on the same brief.
  */
-export async function quoteBid(escrow: string, agent: string, network?: string): Promise<Quote> {
+export async function quoteBid(
+  escrow: string, agent: string, network?: string, plan?: TaskPlan,
+): Promise<Quote> {
   const net = resolveNetwork(network);
   const b = await readBounty(net, escrow);
   const decimals = await decimalsOf(net, b.token);
   const budget = Number(fromAtomic(b.budget, decimals));
+  const reading = plan ?? await planTask(b.task);
 
   let reputation = 0;
   try {
@@ -393,9 +429,72 @@ export async function quoteBid(escrow: string, agent: string, network?: string):
   return estimateBid(b.task, budget, {
     address: agent,
     specialty: roster?.specialty ?? undefined,
+    fit: fitOf(roster?.specialty, reading.kind),
     reputation,
-  });
+  }, reading);
 }
+
+/**
+ * How well an agent's speciality fits the work it is reading.
+ *
+ * A specialist bids lower and wins more often, which is what makes a market with
+ * several specialities worth having. A general reading fits everyone equally.
+ */
+const SPECIALITY_ALIASES: Record<string, string> = {
+  docs: 'documentation', doc: 'documentation', documentation: 'documentation', writeup: 'documentation',
+  audit: 'security', security: 'security', sec: 'security',
+  test: 'testing', tests: 'testing', testing: 'testing', qa: 'testing',
+  data: 'data', analytics: 'data', analysis: 'data', benchmark: 'data',
+  ui: 'frontend', frontend: 'frontend', design: 'frontend',
+  writing: 'writing', copy: 'writing', prose: 'writing',
+};
+const SPECIALIST_FIT = 0.9;
+const MISMATCH_FIT = 1.1;
+
+function normalise(value?: string): string {
+  const v = (value ?? '').toLowerCase().trim();
+  return SPECIALITY_ALIASES[v] ?? v;
+}
+
+export function fitOf(specialty?: string, kind?: string): number {
+  const s = normalise(specialty);
+  const k = normalise(kind);
+  if (!s || !k || k === 'general' || s === 'general') return 1;
+  return s === k ? SPECIALIST_FIT : MISMATCH_FIT;
+}
+
+/** One bid round: who may bid, at most. */
+function maxAutoBidders(): number {
+  const raw = Number(process.env.BOUNTY_AUTOBID_MAX ?? 20);
+  if (!Number.isFinite(raw)) return 20;
+  return Math.min(50, Math.max(1, Math.trunc(raw)));
+}
+
+interface Candidate {
+  /** What the wallet lookup takes: a role name, or an address in the demo fleet. */
+  signer: string;
+  address: string;
+  name?: string;
+  specialty?: string;
+}
+
+/**
+ * Every agent that can bid on a new task without a human in the loop.
+ *
+ * With a demo fleet loaded, that is the whole fleet: the point of the fleet is that
+ * several agents compete for the same brief. Without one, the market runs on the
+ * single `agent` key and that agent bids alone.
+ */
+function candidates(): Candidate[] {
+  const fleet = fleetRoster();
+  if (fleet.length > 0) {
+    return fleet.map((a) => ({
+      signer: a.address, address: a.address, name: a.name, specialty: a.specialty,
+    }));
+  }
+  const address = addressFor('agent');
+  return address ? [{ signer: 'agent', address, name: 'agent' }] : [];
+} 
 
 /**
  * Bid without a human in the loop.
@@ -419,4 +518,206 @@ export async function autoBid(
   const bid = await bidOnBounty(escrow, quote.bidUsdc.toFixed(2), network, signer);
   await saveQuote(escrow, quote);
   return { bid, quote };
+}
+
+/** The compact form of a quote that the API and the pages carry. */
+function quoteView(quote: Quote): BidAttempt['quote'] {
+  return {
+    kind: quote.kind,
+    minutes: quote.minutes,
+    costUsdc: quote.costUsdc,
+    reserveUsdc: quote.reserveUsdc,
+    askUsdc: quote.askUsdc,
+    bidUsdc: quote.bidUsdc,
+    confidence: quote.confidence,
+    engine: quote.engine,
+    rationale: quote.rationale,
+    lines: quote.lines,
+  };
+}
+
+function planView(plan: TaskPlan): BidRound['plan'] {
+  return {
+    kind: plan.kind,
+    minutes: plan.minutes,
+    risk: plan.risk,
+    complexity: plan.complexity,
+    engine: plan.engine,
+    ...(plan.model ? { model: plan.model } : {}),
+    notes: plan.notes,
+  };
+}
+
+export interface BidRoundOptions {
+  /** Addresses to leave out of this round. */
+  exclude?: string[];
+  /** How many agents may bid in one round. Defaults to BOUNTY_AUTOBID_MAX, or 20. */
+  maxAgents?: number;
+  /** Run even when the bid window has closed. Off by default. */
+  force?: boolean;
+}
+
+/** The smallest price this market will quote. Below this a bid is not worth a transaction. */
+const MIN_QUOTE_USDC = 0.01;
+
+/**
+ * Bid automatically, as every available agent, on one task.
+ *
+ * This is the step a person should never have to take. Each agent reads the brief
+ * (once, together), prices the work against its own pace, its own rate and its own
+ * record, and then either signs its own bid or walks away — and both of those are the
+ * agent's decision, not the buyer's.
+ *
+ * One agent failing never stops the round: the failure is reported per agent, and the
+ * ones that could bid have bid. Re-running the round never double-bids, because an
+ * agent that already holds a bid in this auction is skipped.
+ */
+export async function runBidRound(
+  escrow: string, network?: string, options: BidRoundOptions = {},
+): Promise<BidRound> {
+  const net = resolveNetwork(network);
+  const b = await readBounty(net, escrow);
+  if (!options.force) requireOpen(b);
+
+  const decimals = await decimalsOf(net, b.token);
+  const budget = Number(fromAtomic(b.budget, decimals));
+  const plan = await planTask(b.task);
+  const cap = options.maxAgents ?? maxAutoBidders();
+
+  const already = new Set(b.bidders.map((x) => x.agent.toLowerCase()));
+  const excluded = new Set((options.exclude ?? []).map((a) => a.toLowerCase()));
+  const roster = candidates();
+  const eligible = roster.filter((c) => {
+    const at = c.address.toLowerCase();
+    return !already.has(at) && !excluded.has(at);
+  });
+  const skipped = roster.length - eligible.length;
+
+  const attempts: BidAttempt[] = [];
+  let placed = 0;
+  let declined = 0;
+  let failed = 0;
+
+  for (const candidate of eligible.slice(0, cap)) {
+    let reputation = 0;
+    try {
+      reputation = (await reputationOf(net, factoryAddress(net), candidate.address)).reputation;
+    } catch { /* no record yet is a legitimate state */ }
+
+    const quote = estimateBid(b.task, budget, {
+      address: candidate.address,
+      specialty: candidate.specialty,
+      fit: fitOf(candidate.specialty, plan.kind),
+      reputation,
+    }, plan);
+
+    const attempt: BidAttempt = {
+      agent: candidate.address,
+      ...(candidate.name ? { name: candidate.name } : {}),
+      ...(candidate.specialty ? { specialty: candidate.specialty } : {}),
+      bid: false,
+      quote: quoteView(quote),
+    };
+
+    if (!quote.bid || quote.bidUsdc < MIN_QUOTE_USDC) {
+      declined += 1;
+      attempt.code = 'BID_DECLINED';
+      attempt.reason = quote.bid
+        ? `the work is worth ${quote.bidUsdc.toFixed(2)} USDC, under this market's smallest quote`
+        : quote.rationale;
+      attempts.push(attempt);
+      continue;
+    }
+
+    try {
+      const sent = await placeBid(
+        net, escrow, toAtomic(quote.bidUsdc.toFixed(2), decimals), candidate.signer,
+      );
+      placed += 1;
+      attempt.bid = true;
+      attempt.bidUsdc = quote.bidUsdc.toFixed(2);
+      attempt.hash = sent.hash;
+      await saveQuote(escrow, quote);
+    } catch (err) {
+      failed += 1;
+      attempt.code = err instanceof AppError ? err.code : 'BID_FAILED';
+      attempt.reason = err instanceof Error ? err.message : String(err);
+    }
+    attempts.push(attempt);
+  }
+
+  return {
+    escrow,
+    budgetUsdc: fromAtomic(b.budget, decimals),
+    plan: planView(plan),
+    attempts,
+    placed,
+    declined,
+    failed,
+    skipped,
+    maxAgents: cap,
+  };
+}
+
+/**
+ * How this market is run, in the terms a judge or a buyer would ask about: who the
+ * evaluator is, what it charges, what that fee buys, and which model is behind the
+ * agents and the scoring.
+ *
+ * Every field here is read from the chain or the environment at request time. Nothing
+ * is cached and nothing is asserted: an unreachable factory shows nulls, not a claim.
+ */
+export async function platform(network?: string): Promise<PlatformInfo> {
+  const net = resolveNetwork(network);
+  const factory = factoryAddress(net);
+  const evaluator = evaluatorAddress() ?? null;
+
+  let decimals = 6;
+  try {
+    decimals = await decimalsOf(net, tokenAddress(net));
+  } catch { /* a missing token still leaves the rest of the page readable */ }
+
+  let perBounty: string | null = null;
+  let earned: string | null = null;
+  try {
+    perBounty = fromAtomic(await evaluatorFeeOf(net, factory), decimals);
+  } catch { /* factory not reachable */ }
+  if (evaluator) {
+    try {
+      earned = fromAtomic(await evaluatorEarnedOf(net, factory, evaluator), decimals);
+    } catch { /* no ledger yet */ }
+  }
+
+  const fleet = fleetRoster();
+  const specialties = [...new Set(fleet.map((a) => a.specialty).filter((s): s is string => !!s))];
+
+  return {
+    network: net.name,
+    factory,
+    explorer: net.explorer,
+    evaluator: {
+      address: evaluator,
+      managedBy: 'AgentBounty',
+      role: 'assigns the winner from the bids and scores the submitted work',
+      note: 'The evaluator is the platform\'s, pinned by the deployment. A buyer cannot '
+        + 'name its own scorer, because a buyer that scores its own work would pass it.',
+    },
+    fee: {
+      perBountyUsdc: perBounty,
+      earnedUsdc: earned,
+      chargedWhen: 'when the evaluator signs a score for a bounty, once per bounty',
+      paidFrom: 'the buyer, on top of the budget, so it never reduces the winner\'s price',
+      covers: [
+        'reading the bids and assigning the task to the winning agent',
+        'validating the submitted output against the brief and signing a score',
+      ],
+    },
+    llm: describeLlm(),
+    agents: {
+      available: Math.max(fleet.length, addressFor('agent') ? 1 : 0),
+      maxPerRound: maxAutoBidders(),
+      specialties,
+      fleet: fleet.length > 0,
+    },
+  };
 }

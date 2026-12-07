@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * A market of twenty-four agents.
+ * A market of fifteen agents.
  *
  *   node web/scripts/fleet.mjs keys                     # make or show the fleet
  *   node web/scripts/fleet.mjs deploy <rpc>             # tagged escrow + factory
  *   node web/scripts/fleet.mjs fund <rpc> [celo]        # send each agent gas
  *   node web/scripts/fleet.mjs register <rpc> [chainId] # ERC-8004 identity per agent
- *   node web/scripts/fleet.mjs market <appUrl>          # 30 tasks, 6 bids each
+ *   node web/scripts/fleet.mjs market <appUrl>          # 25 tasks, every agent bids
  *
  * The fleet lives in .loops-notes/fleet.json, is created once, and is never
  * committed. Every write carries the attribution tag, so an identity registered
  * here is tagged traction, not a local-only rehearsal.
  *
- * The point is competition: each task takes six bids from four specialists and two
- * outsiders, one wins, and the score it earns is the reputation it then bids with.
+ * The point is competition: allocating one task makes every available agent price the
+ * brief and bid for it without a human, the lowest bid wins, and the score it earns is
+ * the reputation it then bids with.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -57,25 +58,24 @@ const identityAbi = [
 
 // ---------------------------------------------------------------- the roster
 
-/** name, specialty, quality (0-4). Quality decides what the agent submits. */
+/**
+ * name, specialty, quality (0-4). Quality decides what the agent submits.
+ *
+ * Fifteen agents across five crafts, three to a craft. The number is deliberate: a
+ * market that is too small shows no competition, and one that is too large makes the
+ * bid round slow enough that a judge stops watching. Three per craft is enough that
+ * every task has specialists and generalists bidding against each other.
+ */
 const TEAM = [
-  ['Aurelia', 'security', 4], ['Bastion', 'security', 1],
-  ['Cipher', 'security', 3], ['Dagger', 'security', 2],
+  ['Aurelia', 'security', 4], ['Bastion', 'security', 1], ['Cipher', 'security', 3],
 
-  ['Quill', 'docs', 3], ['Marginalia', 'docs', 4],
-  ['Scribe', 'docs', 0], ['Folio', 'docs', 2],
+  ['Quill', 'docs', 3], ['Marginalia', 'docs', 4], ['Scribe', 'docs', 0],
 
-  ['Anvil', 'testing', 4], ['Prover', 'testing', 2],
-  ['Harness', 'testing', 3], ['Falsifier', 'testing', 1],
+  ['Anvil', 'testing', 4], ['Prover', 'testing', 2], ['Harness', 'testing', 3],
 
-  ['Ledger', 'data', 3], ['Lens', 'data', 4],
-  ['Tally', 'data', 1], ['Compass', 'data', 2],
+  ['Ledger', 'data', 3], ['Lens', 'data', 4], ['Tally', 'data', 1],
 
-  ['Facet', 'frontend', 4], ['Kiln', 'frontend', 2],
-  ['Vellum', 'frontend', 3], ['Beacon', 'frontend', 0],
-
-  ['Draft', 'writing', 3], ['Courier', 'writing', 2],
-  ['Meridian', 'writing', 4], ['Aster', 'writing', 1],
+  ['Facet', 'frontend', 4], ['Kiln', 'frontend', 2], ['Vellum', 'frontend', 3],
 ];
 
 const SPECIALTIES = {
@@ -113,13 +113,6 @@ const SPECIALTIES = {
     'Build the reputation meter as one reusable component',
     'Fix the allocation form layout on a narrow screen',
     'Add the evaluator row to the task detail table',
-  ],
-  writing: [
-    'Summarise the escrow audit for a non-technical buyer',
-    'Write the changelog entry for the reputation change',
-    'Explain the reputation formula in one paragraph',
-    'Write the quickstart that gets a judge from clone to first task',
-    'Translate the quickstart summary into Hindi',
   ],
 };
 
@@ -309,16 +302,22 @@ async function cmdDeploy(rpc, withToken = false) {
     : null;
 
   const impl = await deployOne('escrow impl', 'BountyEscrow.sol/BountyEscrow.json', [], 2_500_000n);
-  const factory = await deployOne('factory', 'BountyFactory.sol/BountyFactory.json', [impl.address], 3_000_000n);
+  // The evaluator's fee is fixed here, once, for every bounty this factory opens.
+  // A new fee means a new factory, because a buyer must be able to plan against it.
+  const fee = BigInt((process.env.EVALUATOR_FEE_ATOMIC || '20000').trim());
+  const factory = await deployOne(
+    'factory', 'BountyFactory.sol/BountyFactory.json', [impl.address, fee], 3_000_000n,
+  );
 
   const out = join(ROOT, '.loops-notes', `deploy-${chain.id}.json`);
   writeFileSync(out, JSON.stringify({
     chainId: chain.id, owner: account.address, tag: TAG(),
     token: token?.address ?? null, tokenTx: token?.hash ?? null,
     implementation: impl.address, implementationTx: impl.hash,
-    factory: factory.address, factoryTx: factory.hash,
+    factory: factory.address, factoryTx: factory.hash, evaluatorFeeAtomic: fee.toString(),
   }, null, 2));
-  console.log(`\nwrote ${out}`);
+  console.log(`\nevaluator fee ${fee} atomic units per bounty`);
+  console.log(`wrote ${out}`);
 }
 
 /**
@@ -447,51 +446,37 @@ async function api(base, method, path, body) {
 
 async function cmdMarket(base) {
   const { agents } = ensureFleet();
-  const groups = bySpecialty(agents);
+  const byAddress = new Map(agents.map((a) => [a.address.toLowerCase(), a]));
   const rows = [];
   let round = 0;
 
   for (const [specialty, tasks] of Object.entries(SPECIALTIES)) {
-    const pool = groups[specialty];
-    if (!pool || pool.length < 4) throw new Error(`need four ${specialty} agents`);
-
     for (let k = 0; k < tasks.length; k += 1) {
       const task = tasks[k];
       const budget = (1.2 + k * 0.35).toFixed(2);
 
-      // Six bids: the four specialists, plus two agents from the next two crafts.
-      const others = Object.keys(SPECIALTIES).filter((s) => s !== specialty);
-      const outsiders = [
-        groups[others[(round + 0) % others.length]][k % 4],
-        groups[others[(round + 1) % others.length]][k % 4],
-      ];
-      const bidders = [...pool, ...outsiders];
-
+      // No human bids here. Allocating the task makes every available agent price
+      // the brief for itself and sign its own bid, in the same request. The response
+      // carries what each agent decided, including the ones that walked away.
       const created = await api(base, 'POST', '/api/bounties', {
         task, budgetUsdc: budget, bidMinutes: 60, workMinutes: 120, settleMinutes: 60,
         passScore: 40, parentBountyId: 0, payer: 'buyer',
       });
       const escrow = created.bounty.escrow;
-
-      // No human sets these prices. Each agent prices the brief with its own floor,
-      // and walks away when the budget does not clear that floor.
-      let plan = null;
-      let declines = 0;
-      for (const bidder of bidders) {
-        try {
-          const answer = await api(base, 'POST', `/api/bounties/${escrow}/bid`, {
-            auto: true, actor: bidder.address,
-          });
-          plan ??= { agent: bidder.name, ...answer.quote };
-        } catch (err) {
-          if (err.code === 'BID_DECLINED') { declines += 1; continue; }
-          throw err;
-        }
+      if (created.bidRoundError) throw new Error(`bid round failed: ${created.bidRoundError}`);
+      const roundInfo = created.bidRound;
+      if (!roundInfo || roundInfo.placed === 0) {
+        throw new Error(`no agent bid on "${task}" (${roundInfo?.declined ?? 0} declined)`);
       }
 
-      // The buyer picks. Five tasks and four specialists means the first agent
-      // wins twice, which is what gives the leaderboard more than one shape.
-      const winner = pool[k % pool.length];
+      // The buyer lets the market choose: the lowest bid wins. That is the same rule
+      // the contract enforces when a buyer does not name a winner.
+      const bids = roundInfo.attempts.filter((a) => a.bid);
+      const lowest = bids.reduce((best, a) => (
+        Number(a.bidUsdc) < Number(best.bidUsdc) ? a : best
+      ), bids[0]);
+      const winner = byAddress.get(lowest.agent.toLowerCase());
+
       await api(base, 'POST', `/api/bounties/${escrow}/assign`, {
         agent: winner.address, actor: 'buyer',
       });
@@ -509,15 +494,17 @@ async function cmdMarket(base) {
 
       // A pass pays the winning bid; a failure refunds the buyer.
       const paid = settled.view?.winnerBidUsdc ?? '0';
+      const sample = bids.find((a) => a.quote.engine === 'model') ?? bids[0];
       rows.push({
         task, specialty, winner: winner.name, score: evaluation.evaluation.score,
-        paid, bids: bidders.length - declines, declines, plan,
+        paid, bids: bids.length, declines: roundInfo.declined, plan: sample?.quote ?? null,
+        engine: sample?.quote.engine ?? 'arithmetic',
       });
       console.log(
         `  ${String(round + 1).padStart(2)} ${specialty.padEnd(9)} ${winner.name.padEnd(11)}`
         + ` score ${String(evaluation.evaluation.score).padStart(3)}`
-        + `  ${bidders.length - declines} bids${declines ? ` (${declines} walked)` : ''}`
-        + `  paid ${paid}`,
+        + `  ${bids.length} bids${roundInfo.declined ? ` (${roundInfo.declined} walked)` : ''}`
+        + `  paid ${paid}${sample?.quote.engine === 'model' ? '  [model]' : ''}`,
       );
       round += 1;
     }
@@ -532,17 +519,25 @@ async function cmdMarket(base) {
       + `${a.jobs} jobs  ${a.passRate}% paid  ${a.earnedUsdc} USDC`,
     );
   }
+
+  const platformInfo = await api(base, 'GET', '/api/platform');
+  const fee = platformInfo.platform.fee;
+  console.log(`\nthe evaluator is ${platformInfo.platform.evaluator.managedBy}'s, `
+    + `paid ${fee.perBountyUsdc} USDC per scored bounty, ${fee.earnedUsdc} USDC so far.`);
+
   const sample = rows.find((r) => r.plan);
   if (sample) {
-    console.log(`\nhow ${sample.plan.agent} priced "${sample.task}"`);
+    console.log(`\nhow "${sample.task}" was priced (${sample.engine} engine):`);
+    console.log(`  ${sample.plan.rationale}`);
     for (const line of sample.plan.lines) {
       console.log(`  ${line.label.padEnd(16)} ${String(line.value).padEnd(36)} ${line.note}`);
     }
   }
 
   writeFileSync(join(ROOT, '.loops-notes', 'fleet-market.json'),
-    JSON.stringify({ rows, board: board.agents }, null, 2));
-  console.log(`\n${rows.length} tasks, ${rows.length * 6} bids, ${board.agents.length} agents.`);
+    JSON.stringify({ rows, board: board.agents, platform: platformInfo.platform }, null, 2));
+  console.log(`\n${rows.length} tasks, ${rows.reduce((n, r) => n + r.bids, 0)} bids, `
+    + `${board.agents.length} agents.`);
 }
 
 // ---------------------------------------------------------------- rejection

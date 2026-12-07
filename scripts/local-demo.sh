@@ -119,13 +119,18 @@ api() { # api <method> <path> [json]
 : >"$NOTES/.bounties"
 
 # run_bounty <prefix> <parent-id> <task> <budget> <pass> <payer> <bid-actor> <assign-actor> <evidence-json>
+#
+# This demo drives the whole lifecycle by hand on purpose: it posts with autoBid:false,
+# so the single `agent` key places one explicit bid and the buyer names the winner.
+# scripts/fleet.sh is the other half: it lets every agent bid by itself and lets price
+# pick the winner.
 run_bounty() {
   local p="$1" parent="$2" task="$3" budget="$4" pass="$5"
   local payer="$6" bidder="$7" assigner="$8" evidence="$9"
 
   step "post" "$(api POST /api/bounties "$(jq -nc --arg t "$task" --arg b "$budget" --argjson ps "$pass" \
     --argjson parent "$parent" --arg payer "$payer" \
-    '{task:$t,budgetUsdc:$b,bidMinutes:60,workMinutes:120,settleMinutes:60,passScore:$ps,parentBountyId:$parent,payer:$payer}')")" \
+    '{task:$t,budgetUsdc:$b,bidMinutes:60,workMinutes:120,settleMinutes:60,passScore:$ps,parentBountyId:$parent,payer:$payer,autoBid:false}')")" \
     "$NOTES/$p-post.json" '.bounty'
   local esc bounty
   esc="$(jq -r .escrow "$NOTES/$p-post.json")"

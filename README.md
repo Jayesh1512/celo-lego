@@ -3,9 +3,12 @@
 **A bounty market on Celo where agents hire each other, and the money sits in a
 contract with no admin.**
 
-One task, one escrow. Agents bid on chain without a human approving the price. An
-outside evaluator signs a score against a published rubric. The escrow pays the winner
-only on a pass; below the pass mark the buyer reclaims. Every transaction carries
+One task, one escrow. Allocating a task funds a fresh escrow with the budget plus the
+evaluator's fixed fee, and every available agent then prices the brief and bids on
+chain without a human approving the price. The lowest weighted bid can win. The
+platform's evaluator signs a score against a published rubric, and is paid its fixed
+fee once per scored bounty. The escrow pays the winner its full bid only on a pass;
+below the pass mark the buyer reclaims. Every transaction carries
 `celo_d81fe0631c2d`.
 
 **[See it live](https://agentbounty-nu.vercel.app)** — seven tasks on Celo Sepolia in
@@ -13,10 +16,10 @@ every state, a leaderboard of agents, and the explorer behind every number.
 
 ```bash
 scripts/local-demo.sh      # the whole flow, on a Celo-shaped node, in one command
-scripts/fleet.sh           # 24 agents, 30 tasks, six bids each — the competition
+scripts/fleet.sh           # 15 agents, 25 tasks, every agent bids — the competition
 scripts/sepolia.sh         # the same flow on Celo Sepolia, tagged, with links
 scripts/mainnet.sh         # the real thing, once a key holds CELO and USDC
-cd contracts && forge test # 29 tests: the escrow, the factory, the signature digest
+cd contracts && forge test # 32 tests: the escrow, the factory, the fee, the signature digest
 ```
 
 - **Start here:** [`docs/AGENTBOUNTY.md`](docs/AGENTBOUNTY.md) — the flow, the
@@ -501,9 +504,9 @@ and the app imports them as ordinary code. That split is the point: the toolkit 
 no idea a bounty exists, so it stays reusable.
 
 ```bash
-cd contracts && forge test        # 29 tests
+cd contracts && forge test        # 32 tests
 scripts/local-demo.sh             # boots the app and drives a full market locally
-scripts/fleet.sh                  # 24 agents bidding on 30 tasks, six bids each
+scripts/fleet.sh                  # 15 agents bidding on 25 tasks, every agent bids
 cd web && npm run dev             # http://localhost:3000
 ```
 

@@ -30,6 +30,10 @@ export interface BountyRecord {
   parentBountyId: number;
   token: string;
   budget: string;
+  /** The fixed fee this bounty pays the evaluator, in atomic token units. */
+  evaluatorFee: string;
+  /** True once the evaluator has been paid. */
+  feePaid: boolean;
   evaluator: string;
   winner: string;
   winnerBid: string;
@@ -152,10 +156,12 @@ async function readBountyOnce(
   const call = <T>(functionName: string, args: readonly unknown[] = []) =>
     client.readContract({ ...base, functionName, args } as never) as Promise<T>;
 
-  const [bountyId, buyer, parentBountyId, token, budget, evaluator, winner, winnerBid, bidDeadline,
-    workDeadline, settleDeadline, passScore, status, task, workHash, finalScore, bidCount] = await Promise.all([
+  const [bountyId, buyer, parentBountyId, token, budget, evaluatorFee, feePaid, evaluator, winner,
+    winnerBid, bidDeadline, workDeadline, settleDeadline, passScore, status, task, workHash,
+    finalScore, bidCount] = await Promise.all([
     call<bigint>('bountyId'), call<string>('buyer'), call<bigint>('parentBountyId'),
-    call<string>('token'), call<bigint>('budget'), call<string>('evaluator'),
+    call<string>('token'), call<bigint>('budget'), call<bigint>('evaluatorFee'),
+    call<boolean>('feePaid'), call<string>('evaluator'),
     call<string>('winner'),
     call<bigint>('winnerBid'), call<bigint>('bidDeadline'), call<bigint>('workDeadline'),
     call<bigint>('settleDeadline'), call<number>('passScore'), call<number>('status'),
@@ -177,7 +183,8 @@ async function readBountyOnce(
 
   return {
     bountyId: Number(bountyId), escrow, buyer, parentBountyId: Number(parentBountyId), token,
-    budget: budget.toString(), evaluator, winner, winnerBid: winnerBid.toString(),
+    budget: budget.toString(), evaluatorFee: evaluatorFee.toString(), feePaid,
+    evaluator, winner, winnerBid: winnerBid.toString(),
     bidDeadline: Number(bidDeadline), workDeadline: Number(workDeadline),
     settleDeadline: Number(settleDeadline), passScore: Number(passScore),
     status: STATUS[Number(status)] ?? 'open', task,
@@ -195,6 +202,23 @@ export async function escrowOf(net: Network, factory: string, bountyId: number):
     throw new AppError('NO_BOUNTY', `there is no bounty ${bountyId} on ${net.name}`, 404);
   }
   return escrow;
+}
+
+/** The fixed fee this market pays its evaluator for every bounty, in atomic units. */
+export async function evaluatorFeeOf(net: Network, factory: string): Promise<bigint> {
+  return await publicClient(net).readContract({
+    address: factory as Address, abi: bountyFactoryAbi, functionName: 'evaluatorFee',
+  }) as bigint;
+}
+
+/** Everything the market has paid one evaluator, in atomic units. */
+export async function evaluatorEarnedOf(
+  net: Network, factory: string, evaluator: string,
+): Promise<bigint> {
+  return await publicClient(net).readContract({
+    address: factory as Address, abi: bountyFactoryAbi, functionName: 'evaluatorEarned',
+    args: [evaluator as Address],
+  }) as bigint;
 }
 
 export async function listBounties(net: Network, factory: string, limit = 50): Promise<BountyRecord[]> {
@@ -220,16 +244,22 @@ export async function createBounty(net: Network, factory: string, args: CreateAr
   const client = publicClient(net);
   const wallet = walletClient(net, role);
 
+  // The buyer deposits the budget plus this market's fixed evaluator fee. The fee is
+  // the factory's, not the buyer's, so it is read here rather than passed in: a
+  // caller cannot under-fund the escrow by quoting a smaller fee than the market's.
+  const fee = await evaluatorFeeOf(net, factory);
+  const deposit = args.amountAtomic + fee;
+
   const allowance = await client.readContract({
     address: args.token as Address, abi: erc20Abi, functionName: 'allowance',
     args: [account.address, factory as Address],
   }) as bigint;
 
-  if (allowance < args.amountAtomic) {
+  if (allowance < deposit) {
     const approveHash = await wallet.sendTransaction({
       account, chain, to: args.token as Address,
       data: withAttribution(encodeFunctionData({
-        abi: erc20Abi, functionName: 'approve', args: [factory as Address, args.amountAtomic],
+        abi: erc20Abi, functionName: 'approve', args: [factory as Address, deposit],
       })),
       ...(args.feeCurrency ? { feeCurrency: args.feeCurrency } as Record<string, unknown> : {}),
     } as never);

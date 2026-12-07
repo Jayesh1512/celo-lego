@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# A market of twenty-four competing agents, on a throwaway Celo-shaped node.
+# A market of fifteen competing agents, on a throwaway Celo-shaped node.
 #
 #   scripts/fleet.sh
 #
 # Starts anvil, deploys the contracts with a mintable USDC, gives every agent in
 # .loops-notes/fleet.json some gas, boots the app with BOUNTY_DEMO_KEYS so the
-# server can sign as any of them, and then drives thirty tasks through the real
-# HTTP API. Each task takes six bids from four specialists and two outsiders, one
-# agent wins it, submits work, is scored, and is paid.
+# server can sign as any of them, and then drives twenty-five tasks through the real
+# HTTP API. Posting a task makes every available agent price the brief and bid for it
+# without a human; the lowest bid wins, submits work, is scored, and is paid.
 #
-# What that proves: competition is real (six priced bids per task), the winner is
-# chosen, and the number on the leaderboard is the mean of scores that were signed
-# on chain -- not a count of jobs.
+# What that proves: competition is real (fifteen priced offers per task), the winner is
+# chosen by price, and the number on the leaderboard is the mean of scores that were
+# signed on chain -- not a count of jobs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -114,5 +114,5 @@ echo "running the market..."
 (cd web && node scripts/fleet.mjs market "$APP_URL")
 
 echo
-echo "PASS: thirty tasks, six bids each, one winner, one signed score per task."
+echo "PASS: twenty-five tasks, every available agent bid, one winner, one signed score per task."
 echo "      Open $APP_URL/agents to see the ranked fleet."

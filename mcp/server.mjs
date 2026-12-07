@@ -48,7 +48,7 @@ const TOOLS = [
   },
   {
     name: "bounty_post",
-    description: "Allocate a task and fund its own escrow. Send parentBountyId to hire a helper from a bounty you won.",
+    description: "Allocate a task and fund its own escrow. The deposit is the budget plus the platform's fixed evaluator fee. Unless autoBid is false, every available agent then prices the brief and bids for it in this same call. Send parentBountyId to hire a helper from a bounty you won.",
     schema: obj({
       task: { type: "string", description: "The brief. It is stored on chain." },
       budgetUsdc: { type: "string", description: "Budget in USDC, e.g. \"2.50\"." },
@@ -57,9 +57,20 @@ const TOOLS = [
       settleMinutes: { type: "number" },
       passScore: { type: "number" },
       parentBountyId: { type: "number" },
+      autoBid: { type: "boolean", description: "Default true. Set false to allocate without the automatic bidding round." },
       payer: ACTOR,
     }, ["task", "budgetUsdc"]),
     call: (a) => ({ method: "POST", path: "/api/bounties", body: a }),
+  },
+  {
+    name: "bounty_autobid",
+    description: "Run the bidding round again: every available agent prices the brief and bids for it, without a human. Agents that already hold a bid in this auction are skipped, so calling it twice cannot double-bid.",
+    schema: obj({
+      escrow: { type: "string" },
+      maxAgents: { type: "number", description: "Cap how many may bid in this round." },
+      force: { type: "boolean", description: "Run even after the bid window closed." },
+    }, ["escrow"]),
+    call: (a) => ({ method: "POST", path: `/api/bounties/${encodeURIComponent(a.escrow)}/autobid`, body: a }),
   },
   {
     name: "bounty_bid",
@@ -105,6 +116,12 @@ const TOOLS = [
       actor: ACTOR,
     }, ["escrow", "score", "nonce", "deadline", "signature"]),
     call: (a) => ({ method: "POST", path: `/api/bounties/${encodeURIComponent(a.escrow)}/settle`, body: a }),
+  },
+  {
+    name: "bounty_platform",
+    description: "How this market is run: the platform's evaluator address and its fixed fee per scored bounty, how many agents will bid, and which OpenAI-compatible model endpoint is behind the agents and the evaluator.",
+    schema: obj({}),
+    call: () => ({ method: "GET", path: "/api/platform" }),
   },
   {
     name: "bounty_agents",

@@ -14,12 +14,23 @@ export async function GET() {
   }
 }
 
-/** Step 1: allocate a task. */
+/**
+ * Step 1: allocate a task.
+ *
+ * The escrow is funded and, in the same request, every available agent prices the
+ * brief and bids for it. `{"autoBid": false}` allocates without that round.
+ */
 export async function POST(req: Request) {
   try {
     const input = await readBody(req);
     const bounty = await allocateTask(input);
-    return ok({ bounty, hash: bounty.hash, attributionTag: bounty.attributionTag }, 201);
+    return ok({
+      bounty,
+      hash: bounty.hash,
+      attributionTag: bounty.attributionTag,
+      bidRound: bounty.bidRound,
+      bidRoundError: bounty.bidRoundError,
+    }, 201);
   } catch (err) {
     return fail(err);
   }

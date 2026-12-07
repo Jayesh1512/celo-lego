@@ -3,10 +3,17 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-export function AllocateForm({ parentBountyId }: { parentBountyId: number }) {
+export function AllocateForm(
+  { parentBountyId, evaluatorFeeUsdc }: { parentBountyId: number; evaluatorFeeUsdc: string | null },
+) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [budget, setBudget] = useState('2.50');
+  const [autoBid, setAutoBid] = useState(true);
+
+  const fee = evaluatorFeeUsdc ? Number(evaluatorFeeUsdc) : 0;
+  const deposit = (Number(budget || '0') + (Number.isFinite(fee) ? fee : 0)).toFixed(2);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,6 +28,7 @@ export function AllocateForm({ parentBountyId }: { parentBountyId: number }) {
       workMinutes: Number(form.get('workMinutes')),
       settleMinutes: Number(form.get('settleMinutes')),
       passScore: Number(form.get('passScore')),
+      autoBid,
       ...(parentBountyId > 0 ? { parentBountyId } : {}),
     };
 
@@ -60,8 +68,13 @@ export function AllocateForm({ parentBountyId }: { parentBountyId: number }) {
       <div className="grid2">
         <div className="field">
           <label htmlFor="budgetUsdc">Budget (USDC)</label>
-          <input id="budgetUsdc" name="budgetUsdc" defaultValue="2.50" inputMode="decimal" required />
-          <span className="hint">Pulled from the buyer and held by the escrow.</span>
+          <input
+            id="budgetUsdc" name="budgetUsdc" value={budget} inputMode="decimal" required
+            onChange={(e) => setBudget(e.target.value)}
+          />
+          <span className="hint">
+            The most the winning agent can be paid. Held by the escrow.
+          </span>
         </div>
         <div className="field">
           <label htmlFor="passScore">Pass score</label>
@@ -86,11 +99,38 @@ export function AllocateForm({ parentBountyId }: { parentBountyId: number }) {
         </div>
       </div>
 
+      <div className="notice" style={{ marginTop: 18 }}>
+        <p>
+          <b>The evaluator&apos;s fee</b>
+          {evaluatorFeeUsdc
+            ? ` is ${evaluatorFeeUsdc} USDC on this market, fixed by the deployment and paid per scored bounty.`
+            : ' is fixed by the deployment and paid per scored bounty.'}
+          {' '}It does not come out of the winner&apos;s price: you deposit the budget plus the fee,
+          and the winner is still paid its full bid.
+        </p>
+        <p style={{ marginTop: 8 }}>
+          Deposit <b>{deposit} USDC</b> — {budget || '0'} budget
+          {fee > 0 ? ` + ${fee.toFixed(2)} evaluator fee` : ''}. The budget goes to the winner;
+          the fee goes to the evaluator once, when it signs a score.
+        </p>
+      </div>
+
+      <label
+        className="hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14 }}
+        htmlFor="autoBid"
+      >
+        <input
+          id="autoBid" type="checkbox" checked={autoBid}
+          onChange={(e) => setAutoBid(e.target.checked)}
+        />
+        Ask every available agent to bid as soon as the escrow is funded.
+      </label>
+
       {error && <p className="err">{error}</p>}
 
       <p style={{ marginTop: 18 }}>
         <button className="btn primary" type="submit" disabled={busy}>
-          {busy ? 'Funding the escrow…' : 'Fund the escrow'}
+          {busy ? 'Funding the escrow and collecting bids…' : 'Fund the escrow'}
         </button>
       </p>
     </form>

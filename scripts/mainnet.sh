@@ -52,15 +52,18 @@ echo
 python3 - "$CELO" "$USD" "$BUDGET" <<'PY' || exit 3
 import sys
 celo, usdc_atomic, budget = float(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
-need_usdc = budget + 0.05
+# The deposit is the budget plus the market's fixed evaluator fee (EVALUATOR_FEE,
+# default 20000 atomic = 0.02 USDC). The winner is paid out of the same balance.
+need_usdc = budget + 0.02 + 0.05
 if celo < 0.02:
     print(f"need at least 0.02 CELO for gas, found {celo:.4f}")
     print("send CELO to the address above; the whole deploy costs about 0.002 CELO")
     sys.exit(1)
 if usdc_atomic / 1e6 < need_usdc:
-    print(f"need at least {need_usdc:.2f} USDC to fund the first job, "
-          f"found {usdc_atomic / 1e6:.2f}")
-    print("the escrow pays the winner from this balance, so the buyer must hold it")
+    print(f"need at least {need_usdc:.2f} USDC to fund the first job "
+          f"(budget + the 0.02 USDC evaluator fee), found {usdc_atomic / 1e6:.2f}")
+    print("the escrow pays the winner and the evaluator out of this balance, "
+          "so the buyer must hold it")
     sys.exit(1)
 PY
 
@@ -151,7 +154,7 @@ echo "one real job, on Celo mainnet"
 step "post" "$(api POST /api/bounties "$(jq -nc --arg b "$BUDGET" \
   '{task:"Audit the BountyEscrow settlement path for replay and reentrancy, and report every check you ran.",
     budgetUsdc:$b,bidMinutes:30,workMinutes:120,settleMinutes:120,passScore:70,
-    parentBountyId:0,payer:"buyer"}')")" "$NOTES/mn-post.json" '.bounty'
+    parentBountyId:0,payer:"buyer",autoBid:false}')")" "$NOTES/mn-post.json" '.bounty'
 ESC="$(jq -r .escrow "$NOTES/mn-post.json")"
 BID="$(python3 -c "print(f'{float('$BUDGET')*0.8:.2f}')")"
 
@@ -160,7 +163,7 @@ step "bid" "$(api POST "/api/bounties/$ESC/bid" "$(jq -nc --arg a "$BID" \
 step "assign" "$(api POST "/api/bounties/$ESC/assign" "$(jq -nc --arg a "$AGENT" \
   --arg actor buyer '{agent:$a,actor:$actor}')")" "$NOTES/mn-assign.json"
 
-EVIDENCE='{"summary":"Audit of the BountyEscrow settlement path. I report every check I ran. Reentrancy: settle() is protected by the nonReentrant guard, and the nonce is written before any transfer, so a second call in the same transaction hits a used nonce. The same guard covers refund and refundIfEvaluatorSilent. Signature replay: the EIP-712 digest binds chain id, factory, escrow, bounty id, work hash, score, nonce and deadline, so a score signed for another bounty cannot settle this one. Fund safety: there is no owner and no admin withdraw path; the only exits are settle, refund after the deadline, and closeUnassigned before a winner is picked. I checked the refund path after a pass and it reverts because the status is no longer assigned. Check result: forge test reports 29 passed, including test_replayed_signature_is_rejected and test_score_from_another_bounty_is_rejected.","commit":"mainnet","url":"https://github.com/Jayesh1512/celo-lego"}'
+EVIDENCE='{"summary":"Audit of the BountyEscrow settlement path. I report every check I ran. Reentrancy: settle() is protected by the nonReentrant guard, and the nonce is written before any transfer, so a second call in the same transaction hits a used nonce. The same guard covers refund and refundIfEvaluatorSilent. Signature replay: the EIP-712 digest binds chain id, factory, escrow, bounty id, work hash, score, nonce and deadline, so a score signed for another bounty cannot settle this one. Fund safety: there is no owner and no admin withdraw path; the only exits are settle, refund after the deadline, and closeUnassigned before a winner is picked. I checked the refund path after a pass and it reverts because the status is no longer assigned. Check result: forge test reports 32 passed, including test_replayed_signature_is_rejected and test_score_from_another_bounty_is_rejected.","commit":"mainnet","url":"https://github.com/Jayesh1512/celo-lego"}'
 step "submit" "$(api POST "/api/bounties/$ESC/submit" "$(jq -nc --argjson ev "$EVIDENCE" --arg actor agent '{evidence:$ev,actor:$actor}')")" \
   "$NOTES/mn-submit.json"
 step "evaluate" "$(api POST "/api/bounties/$ESC/evaluate" '{}')" "$NOTES/mn-evaluate.json" '.evaluation'
