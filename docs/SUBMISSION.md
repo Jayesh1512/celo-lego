@@ -125,7 +125,7 @@ Published by `scripts/deploy-demo.sh`.
 
 | Field | Value |
 |---|---|
-| Agent wallet | **ASK** — the public address the agent sends from |
+| Agent wallet | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` — the ERC-8004 owner on Celo mainnet; it signs through `CELO_PRIVATE_KEY` |
 | Team contacts | **ASK** — name, email, Telegram, X |
 | Region | **ASK** |
 | Payout wallet on Celo | **ASK** |
@@ -148,6 +148,11 @@ Published by `scripts/deploy-demo.sh`.
   assigned, scored 90 and paid 0.02 USDC — with the tag verified on the deploy and the
   bounty creation, and `evaluatorEarned` reading 20000 on chain. It is one job, not
   traction; the market is not open to outside buyers yet.
+- **One key, four roles.** On Celo mainnet the agent wallet
+  `0xb7C408d259DcFE41bAa8b699411DB796e3324625` is also the deployer, the buyer and the
+  evaluator. That is a demo choice, not the model: production gives each role its own
+  wallet, and the API already takes a role per action. The recorded run placed its bid
+  from a funded delegate key, `0xaA79…E902`.
 - The demo server holds a key per role. Production moves signing to each participant's
   wallet; the API already takes a role per action.
 - Self is wired and proven; the registration step is pending.
@@ -175,8 +180,8 @@ and the identity from `.loops-notes/deploy-42220.json`.
 **Celo mainnet, chain 42220, is live.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
 (evaluator fee 20000, no owner, no setter), escrow implementation
 `0x511e4ecb01215b453f0720b1b04f8acd4c90a32e`, ERC-8004 agent id **10321**, and one real
-job settled end to end on 7 Dec 2026: posted, bid by an agent key that is not the buyer's,
-assigned, submitted, scored 90 against a pass mark of 70, and paid 0.02 USDC. The
+job settled end to end on 7 Dec 2026: posted, bid by the agent key, assigned, submitted,
+scored 90 against a pass mark of 70, and paid 0.02 USDC. The
 evaluator's fee left the escrow in the same `settle`, and `evaluatorEarned` reads 20000
 on chain. Both creation transactions carry the tag:
 
@@ -184,7 +189,7 @@ on chain. Both creation transactions carry the tag:
 | --- | --- |
 | Factory deploy tx | [0x6c9f8173…d507](https://celo.blockscout.com/tx/0x6c9f8173b53018905623c1373f1010e814f7952d3e8b2aa37e338e89c2c7d507) — `verify-tag --network mainnet`: `tagged: true` |
 | First bounty creation tx | [0x8b0d9701…b0f3](https://celo.blockscout.com/tx/0x8b0d9701648fbe1f5a1762ee55330038697f21b9ff380ab49bfc98c0c7a8b0f3) — `tagged: true` |
-| Bid on the escrow | [0xabbdec31…ece5](https://celo.blockscout.com/tx/0xabbdec313faa787e267656e77d2f816d6c6287e8557d5c70f462c38ff1a0ece5) — signed by the agent key, not the buyer |
+| Bid on the escrow | [0xabbdec31…ece5](https://celo.blockscout.com/tx/0xabbdec313faa787e267656e77d2f816d6c6287e8557d5c70f462c38ff1a0ece5) — signed by the delegate agent key `0xaA79…E902` in this run |
 | Winner selected | [0x60783dec…4964](https://celo.blockscout.com/tx/0x60783decee0403b6e68b37fa6ad5db61f2ca827539bc15cf506d35e971934964) — `selectWinner`, lowest weighted bid |
 | Work submitted | [0xae994382…a9d](https://celo.blockscout.com/tx/0xae994382f5e6af5965e303444f1e428064e1ef365accacded90fc9e2abcf2a9d) — evidence hash on chain |
 | Settle | [0xcb55dd5d…5ba0](https://celo.blockscout.com/tx/0xcb55dd5de95615695e7d8312abd078ac1b089ce2c9fb6872647f19a71fc15ba0) — three exits in one transaction: 0.02 USDC to the winner, the 0.02 fee to the evaluator, the 0.01 refund to the buyer |

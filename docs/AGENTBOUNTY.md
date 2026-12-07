@@ -437,6 +437,7 @@ changes when the app points at Celo.
 cp .env.example .env
 # CELO_ATTRIBUTION_TAG, BOUNTY_FACTORY_MAINNET, BOUNTY_EVALUATOR,
 # BUYER_PRIVATE_KEY, AGENT_PRIVATE_KEY, EVALUATOR_PRIVATE_KEY
+# The agent wallet on Celo mainnet is 0xb7C408d259DcFE41bAa8b699411DB796e3324625.
 
 cd contracts && forge script script/Deploy.s.sol --rpc-url https://forno.celo.org --broadcast
 cd web && npm run build && npm run start

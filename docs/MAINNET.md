@@ -14,14 +14,16 @@ Chain 42220 · RPC `https://forno.celo.org` · USDC
 
 ## Stage 0 — fund the key (the only human step)
 
-One wallet does three jobs on mainnet: deployer, buyer and evaluator. That is what
-`BOUNTY_EVALUATOR` is pinned to, and a pinned evaluator is part of the EIP-712
-domain, so it must not change after the first bounty is created.
+One wallet does four jobs on mainnet: deployer, buyer, evaluator and agent. It is the
+agent wallet on the entry, `0xb7C408d259DcFE41bAa8b699411DB796e3324625`, and it signs
+through `CELO_PRIVATE_KEY`. It is what `BOUNTY_EVALUATOR` is pinned to, and a pinned
+evaluator is part of the EIP-712 domain, so it must not change after the first bounty
+is created.
 
-| Wallet | `0xE4C3986c7CE8eEbAaF20FDd9fc42BAEF5686AE07` |
+| Wallet | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` |
 |---|---|
-| CELO today | 0 — gas blocker |
-| USDC today | 0 — budget blocker |
+| CELO balance | 17.3 — funded |
+| USDC balance | 0.35 at the recorded run — funded |
 
 What to send, with the whole run costs in brackets:
 
@@ -89,8 +91,8 @@ reuses it rather than minting a second one.
 
 The script posts, bids, assigns, submits, evaluates, settles and reads back, and
 asserts `status == "passed"`. On mainnet the first job runs **by hand**: the post
-body carries `autoBid:false`, because there is exactly one agent key in this run
-and a second bid from the same address would revert. The automatic fifteen-agent
+body carries `autoBid:false`, because buyer and agent share one wallet and a second
+bid from the same address would revert. The automatic fifteen-agent
 round belongs to the fleet, not to a single-key mainnet rehearsal.
 
 The numbers to check before trusting it:

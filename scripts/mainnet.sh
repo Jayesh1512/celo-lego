@@ -100,8 +100,9 @@ export EVALUATOR_PRIVATE_KEY="$KEY"
 export BUYER_PRIVATE_KEY="$KEY"
 export CELO_ATTRIBUTION_TAG="${CELO_ATTRIBUTION_TAG:-celo_d81fe0631c2d}"
 
-# An agent key, made here and never committed, so the bid and the submit are not
-# signed by the buyer. One human, two roles, two keys.
+# The main agent wallet signs the bid and the submit. On mainnet it is the same
+# wallet as the buyer, so .loops-notes/mainnet-agent.json holds that key. Swap in a
+# separate key only when a run needs the bid to come from another address.
 if [[ ! -f "$NOTES/mainnet-agent.json" ]]; then
   AK="0x$(openssl rand -hex 32)"
   jq -nc --arg k "$AK" '{agent:$k}' >"$NOTES/mainnet-agent.json"

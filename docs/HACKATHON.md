@@ -95,8 +95,9 @@ uses on-chain mainnet data only.
 ## Pre-submission checklist
 
 - [ ] `celo doctor` shows key, tag and network all `ok`
-- [ ] Agent registered on ERC-8004 from the **mainnet** wallet you list on your entry
+- [ ] Agent registered on ERC-8004 from the **mainnet** wallet you list on your entry —
+      `0xb7C408d259DcFE41bAa8b699411DB796e3324625`
 - [ ] `CELO_ATTRIBUTION_TAG` set to the code issued at enrollment
-- [ ] At least one mainnet transaction, confirmed with `celo verify-tag`
+- [ ] At least one mainnet transaction from that agent wallet, confirmed with `celo verify-tag`
 - [ ] Repo public and still resolving at judging
 - [ ] Code written after 20 Nov
