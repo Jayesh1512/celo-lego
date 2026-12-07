@@ -110,9 +110,9 @@ fi
 AGENT_KEY="$(jq -r .agent "$NOTES/mainnet-agent.json")"
 AGENT="$(cast wallet address --private-key "$AGENT_KEY")"
 have="$(cast balance "$AGENT" --ether --rpc-url "$RPC")"
-if python3 -c "import sys; sys.exit(0 if float('$have') < 0.005 else 1)"; then
-  echo "  funding the agent with 0.01 CELO for its two transactions"
-  cast send "$AGENT" --value 0.01ether --private-key "$KEY" --rpc-url "$RPC" >/dev/null
+if python3 -c "import sys; sys.exit(0 if float('$have') < 0.3 else 1)"; then
+  echo "  funding the agent with 0.3 CELO for its bid and submit (gas is ~200 gwei)"
+  cast send "$AGENT" --value 0.3ether --private-key "$KEY" --rpc-url "$RPC" >/dev/null
 fi
 export AGENT_PRIVATE_KEY="$AGENT_KEY"
 export BOUNTY_DATA_DIR="$NOTES/mainnet-data"

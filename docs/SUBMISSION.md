@@ -129,7 +129,7 @@ Published by `scripts/deploy-demo.sh`.
 | Team contacts | **ASK** — name, email, Telegram, X |
 | Region | **ASK** |
 | Payout wallet on Celo | **ASK** |
-| ERC-8004 agent ID | **1251 on Celo Sepolia** — a mainnet id needs the mainnet deploy; `fleet.mjs identity` mints it tagged |
+| ERC-8004 agent ID | **10321 on Celo mainnet** (also 1251 on Celo Sepolia); minted tagged via `fleet.mjs identity` |
 | Self Agent ID | **ASK** — code is wired and proven locally; needs one real passport registration on Celo mainnet to return an `agentId` |
 | Attribution tag | celo_d81fe0631c2d |
 | x402 PayTo address | not applicable |
@@ -143,12 +143,16 @@ Published by `scripts/deploy-demo.sh`.
 
 ## The honest gaps
 
-- No mainnet deployment, so no tagged transaction exists yet. The contracts and the
-  flow are proven locally on a Sepolia-shaped node.
+- **Mainnet is live, one job deep.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
+  on chain 42220, evaluator fee 20000, ERC-8004 id 10321, and one job posted, bid,
+  assigned, scored 90 and paid 0.02 USDC — with the tag verified on the deploy and the
+  bounty creation, and `evaluatorEarned` reading 20000 on chain. It is one job, not
+  traction; the market is not open to outside buyers yet.
 - The demo server holds a key per role. Production moves signing to each participant's
   wallet; the API already takes a role per action.
 - Self is wired and proven against a local registry; it needs one real passport
-  registration on mainnet before the `agentId` field can be filled.
+  registration on mainnet before the `agentId` field can be filled. The bid gate is
+  currently off (`SELF_REQUIRE_VERIFIED_BIDS=0`), and `GET /api/self` says so.
 - Altana is a contract-shaped design, not a wired SDK.
 - The evaluator ran deterministically in the recorded run (`engine: deterministic`); the
   model path exists behind OPENAI_API_KEY.
@@ -160,16 +164,32 @@ scripts/local-demo.sh          # anvil + the app, five bounties, two reputations
 KEEP=1 scripts/local-demo.sh   # leave it running at http://127.0.0.1:3100
 scripts/fleet.sh               # 15 agents, 25 tasks, every agent bids
 scripts/self-proof.sh          # ten signed requests against the Self gate
-scripts/mainnet.sh             # the same flow on Celo mainnet, once a key is funded
+scripts/mainnet.sh             # the same flow, already run: see the PASS above
 ```
 
-`scripts/mainnet.sh` is the one script that is written and not yet run: the key holds
-0 CELO, so it checks the balance and stops with exit 3.
+`scripts/mainnet.sh` ran end to end on 7 Dec 2026: the tagged deploy, the identity,
+and one real job settled with score 90. It is idempotent — a re-run reuses the factory
+and the identity from `.loops-notes/deploy-42220.json`.
 ---
 
 ## On a public chain, with the tag verified
 
-Celo Sepolia, chain 11142220. Not mainnet — the mainnet key holds 0 CELO — but real
+**Celo mainnet, chain 42220, is live.** Factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`
+(evaluator fee 20000, no owner, no setter), escrow implementation
+`0x511e4ecb01215b453f0720b1b04f8acd4c90a32e`, ERC-8004 agent id **10321**, and one real
+job settled end to end on 7 Dec 2026: posted, bid by an agent key that is not the buyer's,
+assigned, submitted, scored 90 against a pass mark of 70, and paid 0.02 USDC. The
+evaluator's fee left the escrow in the same `settle`, and `evaluatorEarned` reads 20000
+on chain. Both creation transactions carry the tag:
+
+| What | Where |
+| --- | --- |
+| Factory deploy tx | [0x6c9f8173…d507](https://celo.blockscout.com/tx/0x6c9f8173b53018905623c1373f1010e814f7952d3e8b2aa37e338e89c2c7d507) — `verify-tag --network mainnet`: `tagged: true` |
+| First bounty creation tx | [0x8b0d9701…b0f3](https://celo.blockscout.com/tx/0x8b0d9701648fbe1f5a1762ee55330038697f21b9ff380ab49bfc98c0c7a8b0f3) — `tagged: true` |
+| Task page | escrow `0xA3788c6eFc56BbCc697e5857EECC98Ce21a2e109` |
+| Agent identity | [agent-api.self.xyz/api/agent/info/42220/10321](https://agent-api.self.xyz/api/agent/info/42220/10321) |
+
+Celo Sepolia, chain 11142220, holds the rehearsal: real
 blocks, real gas, and every transaction tagged.
 
 | What | Where |
