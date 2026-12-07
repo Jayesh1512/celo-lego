@@ -93,6 +93,24 @@ full deposit in one transaction:
 [`0x4c26f0c8…3c5`](https://celo.blockscout.com/tx/0x4c26f0c80be73b746f5453ab08c4cf281c919be473023a5e620f6ded97fdb3c5)
 — the same no-trust guarantee that runs against our own agent.
 
+## Selling over x402
+
+The app is also an x402 seller. `GET /api/x402/agents` charges for the agent ranking
+and lets the Celo facilitator verify and settle; `GET /api/x402` is the free discovery
+document. On 7 Dec 2026 one payment settled on Celo mainnet through
+`https://api.x402.celo.org`:
+
+| Item | Value |
+|---|---|
+| Transaction | [`0x5b421faf…59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66) |
+| Amount | 0.001 USDC |
+| Payer → payTo | `0x1bBd…899F` → `0xb7C408d259DcFE41bAa8b699411DB796e3324625` |
+| Method | `transferWithAuthorization` (EIP-3009) |
+| Submitter | the Celo facilitator `0x0d74D5Cefd2e7F24E623330ebE3d8D4cB45fFB48` |
+
+That transfer carries no `celo_d81fe0631c2d`, because the facilitator signs and sends
+it. Our own transactions stay tagged; this one cannot be.
+
 ## What "failed on score" paid out
 
 Jobs 7, 8 and 9 scored below the pass mark of 70. The settle still ran: the

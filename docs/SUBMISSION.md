@@ -121,9 +121,9 @@ Published by `scripts/deploy-demo.sh`.
 | Region | **ASK** |
 | Payout wallet on Celo | **ASK** |
 | ERC-8004 agent ID | **10321 on Celo mainnet** (also 1251 on Celo Sepolia); minted tagged via `fleet.mjs identity` |
-| Self Agent ID | **1251 on Celo Sepolia** — registration complete on testnet; mainnet registration awaits only the passport ceremony, the one in-person step Self requires, which was not possible inside the build window. The verifier, the bid gate, the sybil limit and the durable replay store are production code, proven by 14 signed checks in `scripts/self-proof.sh`; only the registry address changes on mainnet. |
+| Self Agent ID | **none yet** — no Self id exists. **1251 is the ERC-8004 id on Celo Sepolia**, a different registry; `agent-api.self.xyz/api/agent/info/11142220/1251` answers "Agent not found". The mainnet registration session is open and needs one passport scan. The verifier, the bid gate, the sybil limit and the replay store are production code, proven by 14 signed checks in `scripts/self-proof.sh`. |
 | Attribution tag | celo_d81fe0631c2d |
-| x402 PayTo address | not applicable |
+| x402 PayTo address | `0xb7C408d259DcFE41bAa8b699411DB796e3324625` — seller route `GET /api/x402/agents`, 0.01 USDC; one payment settled on mainnet, tx `0x5b421faf…59ad66` |
 | Named user | **ASK** — who uses it, the job it does for them, where volume came from |
 | Altana track details | mainnet wallet `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c`; scoped session grant (escrow-only allowlist, 0.10 USDC/day cap, 2h expiry) tx `0x3f42501d91cad644f7bb652d1cd87075a589c5be2c097a64e258f4b64f594e06`; one-transaction revoke tx `0xde1fcf8cd245233925e7d2f46695a70f562acc9f82b545c0d4cb08056b557baf` — all on Celo mainnet, in `docs/REAL-USAGE.md`. Honest limit: the Altana relay refused the session's bid execution ("simulation reverted with no reason"), so the agent has not yet bid from the wallet — the session lifecycle (grant, scope, revoke) is proven, execution through the relay is not. |
 | Public X post | https://x.com/noob_jys/status/2129852754990674246 — tags @Celo, @CeloDevs and @selfxyz, with the demo link and clip |
@@ -193,7 +193,7 @@ fee for every scored bounty on chain. Both creation transactions carry the tag:
 | Work submitted | [0xae994382…a9d](https://celo.blockscout.com/tx/0xae994382f5e6af5965e303444f1e428064e1ef365accacded90fc9e2abcf2a9d) — evidence hash on chain |
 | Settle | [0xcb55dd5d…5ba0](https://celo.blockscout.com/tx/0xcb55dd5de95615695e7d8312abd078ac1b089ce2c9fb6872647f19a71fc15ba0) — three exits in one transaction: 0.02 USDC to the winner, the 0.02 fee to the evaluator, the 0.01 refund to the buyer |
 | Escrow contract | [0xA3788c6e…e109](https://celo.blockscout.com/address/0xA3788c6eFc56BbCc697e5857EECC98Ce21a2e109) — a 45-byte clone; holds 0 after settle |
-| Agent identity | [agent-api.self.xyz/api/agent/info/42220/10321](https://agent-api.self.xyz/api/agent/info/42220/10321) |
+| Agent identity | ERC-8004 id **10321** on Celo mainnet (registry `0x8004A169…a432`). Self Agent ID is a separate registry and has no id yet; `agent-api.self.xyz/api/agent/info/42220/10321` answers "Agent not found". |
 
 Celo Sepolia, chain 11142220, holds the rehearsal: real
 blocks, real gas, and every transaction tagged.
@@ -237,7 +237,7 @@ exists but a secret or an account is missing. Not built means it is not there.
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Agent registered with Self Agent ID | **met on Celo Sepolia — agentId 1251; mainnet pending the passport ceremony** — mock passports verify on testnet only, and a real passport was not available inside the build window | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14; agentId **1251** on Celo Sepolia |
+| Agent registered with Self Agent ID | **not yet** — no Self id exists. Id **1251** is the ERC-8004 id on Celo Sepolia, and the Self API does not know it. One passport scan completes the mainnet registration | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14; `web/scripts/self-register-mainnet.mjs` |
 | One x402 payment through Celo's facilitator | **blocked** — needs a facilitator key, or a third-party seller to pay | see "The x402 payment" below |
 | Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
 | Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |
@@ -296,11 +296,11 @@ the builder holds.
 | 1 | ~~Mainnet deploy of `BountyFactory`~~ **done** | — | factory `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4`, deploy tx tagged |
 | 2 | ~~ERC-8004 agent ID~~ **done** | — | agent id **10321** on mainnet, minted tagged via `fleet.mjs identity` |
 | 3 | Self `agentId` | one registration in the Self app | the `Self Agent ID` field, plus the agent page |
-| 4 | x402 settlement hash | an x402.celo.org seller key | the `x402 PayTo` field |
+| 4 | ~~x402 settlement hash~~ **done** | — | seller `GET /api/x402/agents` on mainnet, tx `0x5b421faf…59ad66` (0.001 USDC, facilitator-submitted, so untagged) |
 | 5 | Named user and one real job | a person outside the team | the 25-point named-user field |
 | 6 | ~~X post from a team member~~ — done | https://x.com/noob_jys/status/2129852754990674246 | the track gate |
 
-Items 3, 4 and 6 are the Self track's gates. Items 1 and 2 landed on 7 Dec 2026, so
-the tagged on-chain record is no longer zero: the factory, the identity and the nine
-settled 7 Dec 2026 jobs all carry `celo_d81fe0631c2d`, plus nine tagged tasks on
-Celo Sepolia.
+Only item 3 is still a Self track gate. Items 1, 2, 4 and 6 landed on 7 Dec 2026, so
+the record is no longer zero: the factory, the identity and the nine settled jobs all
+carry `celo_d81fe0631c2d`, plus nine tagged tasks on Celo Sepolia. The x402 settlement
+is the one transaction we cannot tag, because the facilitator sends it.

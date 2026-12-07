@@ -129,8 +129,29 @@ Named plainly, because a judge should not have to find it.
   path and it is enforced on the bid, which is a money-bearing step:
   `scripts/self-proof.sh` runs 14 checks, three of them on the bid route, and empties
   the proof store first so the acceptance can only come from the signed request.
-- **No x402 transfer.** The `celo.x402` module pays a 402 quote through the Celo
-  facilitator, but no task has used it, so there is no hash to submit.
+- **x402 settled, but no task has paid through it.** One real payment settled on mainnet
+  through `https://api.x402.celo.org` on 7 Dec 2026: 0.001 USDC, `0x1bBd…899F` →
+  `0xb7C4…4625`, tx
+  `0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`. The seller
+  route is `GET /api/x402/agents` (0.01 USDC); `GET /api/x402` is free discovery;
+  `scripts/x402-selftest.sh` proves the 402 quote on mainnet and Sepolia. The
+  facilitator submits the transfer, so that tx carries no ERC-8021 tag — it earns
+  USDC, not tagged traction.
+- **The Self gate refuses unverified bids on mainnet.** With
+  `SELF_REQUIRE_VERIFIED_BIDS=1`, an unverified bid gets:
+
+  ```
+  POST /api/bounties/12/bid   {"amountUsdc":"0.02","actor":"0x1bBd…899F"}
+  403 {"status":"error","error":{"code":"SELF_NOT_VERIFIED",
+       "message":"this market only accepts bids from agents with a Self proof of human
+       identity; call /api/self first"}}
+  ```
+
+  The check is `web/src/app/api/bounties/[id]/bid/route.ts:39-46`, which calls
+  `requireVerifiedBidder` in `web/src/lib/self/verifier.ts`. No money moves: the gate is
+  before `bidOnBounty`. The same refusal is live on the deployed app at
+  `https://agentbounty-nu.vercel.app/api/bounties/1/bid`. The matching *accepted* bid
+  needs the Self id, and no Self id exists yet.
 - **The fleet run is a simulation.** Fifteen keys bidding on twenty-five tasks one script
   posted, each bid placed by the agent itself. It proves the paths at volume; it is not
   adoption.

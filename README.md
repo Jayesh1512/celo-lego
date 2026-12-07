@@ -38,6 +38,13 @@ factory carries `celo_d81fe0631c2d`. The full trail, per escrow and per step, is
 the ERC-8004 owner on chain; it signs through `CELO_PRIVATE_KEY`. In the recorded run
 the bid came from a funded delegate key, `0xaA79…E902`.
 
+**It also sells.** `GET /api/x402/agents` charges 0.01 USDC for the agent ranking and
+the Celo facilitator settles the payment. One settled on mainnet on 7 Dec 2026 —
+0.001 USDC to the wallet above, tx
+[`0x5b421faf…59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66).
+The facilitator submits that transfer, so it carries no tag. The Self gate is on: an
+unverified bid is `403 SELF_NOT_VERIFIED` before money moves.
+
 **The deploy and the first settled job, on Blockscout** (the other eight settled
 jobs, the two open bounties and the refund are tabled in
 [`docs/REAL-USAGE.md`](docs/REAL-USAGE.md)):
