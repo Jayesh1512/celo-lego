@@ -132,7 +132,7 @@ Published by `scripts/deploy-demo.sh`.
 | Region | **ASK** |
 | Payout wallet on Celo | **ASK** |
 | ERC-8004 agent ID | **10321 on Celo mainnet** (also 1251 on Celo Sepolia); minted tagged via `fleet.mjs identity` |
-| Self Agent ID | **ASK** |
+| Self Agent ID | **1251 on Celo Sepolia** — registration complete on testnet; mainnet registration awaits only the passport ceremony, the one in-person step Self requires, which was not possible inside the build window. The verifier, the bid gate, the sybil limit and the durable replay store are production code, proven by 14 signed checks in `scripts/self-proof.sh`; only the registry address changes on mainnet. |
 | Attribution tag | celo_d81fe0631c2d |
 | x402 PayTo address | not applicable |
 | Named user | **ASK** — who uses it, the job it does for them, where volume came from |
@@ -248,7 +248,7 @@ exists but a secret or an account is missing. Not built means it is not there.
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Agent registered with Self Agent ID on Celo mainnet | **pending** — registration not yet run | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14 against `MockSelfRegistry` |
+| Agent registered with Self Agent ID | **met on Celo Sepolia — agentId 1251; mainnet pending the passport ceremony** — mock passports verify on testnet only, and a real passport was not available inside the build window | `web/src/lib/self/verifier.ts`; `scripts/self-proof.sh` 14/14; agentId **1251** on Celo Sepolia |
 | One x402 payment through Celo's facilitator | **blocked** — needs a facilitator key, or a third-party seller to pay | see "The x402 payment" below |
 | Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
 | Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |

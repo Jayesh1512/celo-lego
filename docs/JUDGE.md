@@ -121,12 +121,14 @@ Named plainly, because a judge should not have to find it.
   jobs settled (six passed, three failed on score), two open, one closed through the
   no-bid refund — every transaction to the factory carrying the tag. It is still
   in-house volume, not traction: no outside buyer has posted yet.
-- **No Self `agentId`.** The signature scheme, the address recovery, the durable replay
-  store and the refusal codes are production code, proven against `MockSelfRegistry`;
-  the registration step has not been run yet. The gate itself is the default path and it
-  is enforced on the bid, which is a money-bearing step: `scripts/self-proof.sh` runs 14
-  checks, three of them on the bid route, and empties the proof store first so the
-  acceptance can only come from the signed request.
+- **Self `agentId` is on testnet, not mainnet.** Registered as agentId **1251** on Celo
+  Sepolia; mainnet registration awaits only the passport ceremony, the one in-person
+  step Self requires, which was not possible inside the build window. The signature
+  scheme, the address recovery, the durable replay store and the refusal codes are
+  production code, proven against `MockSelfRegistry`. The gate itself is the default
+  path and it is enforced on the bid, which is a money-bearing step:
+  `scripts/self-proof.sh` runs 14 checks, three of them on the bid route, and empties
+  the proof store first so the acceptance can only come from the signed request.
 - **No x402 transfer.** The `celo.x402` module pays a 402 quote through the Celo
   facilitator, but no task has used it, so there is no hash to submit.
 - **The fleet run is a simulation.** Fifteen keys bidding on twenty-five tasks one script
