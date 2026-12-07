@@ -104,7 +104,7 @@ document. On 7 Dec 2026 one payment settled on Celo mainnet through
 
 | Item | Value |
 |---|---|
-| Transaction | [`0x5b421faf…59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66) |
+| Transaction | [`0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66`](https://celo.blockscout.com/tx/0x5b421faf5cf0d87999491e2380856ac59ca2db548253190c616a8ef15a59ad66) |
 | Amount | 0.001 USDC |
 | Payer → payTo | `0x1bBd…899F` → `0xb7C408d259DcFE41bAa8b699411DB796e3324625` |
 | Method | `transferWithAuthorization` (EIP-3009) |
