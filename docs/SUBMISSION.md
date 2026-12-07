@@ -137,7 +137,7 @@ Published by `scripts/deploy-demo.sh`.
 | x402 PayTo address | not applicable |
 | Named user | **ASK** — who uses it, the job it does for them, where volume came from |
 | Altana track details | mainnet wallet `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c`; scoped session grant (escrow-only allowlist, 0.10 USDC/day cap, 2h expiry) tx `0x3f42501d91cad644f7bb652d1cd87075a589c5be2c097a64e258f4b64f594e06`; one-transaction revoke tx `0xde1fcf8cd245233925e7d2f46695a70f562acc9f82b545c0d4cb08056b557baf` — all on Celo mainnet, in `docs/REAL-USAGE.md`. Honest limit: the Altana relay refused the session's bid execution ("simulation reverted with no reason"), so the agent has not yet bid from the wallet — the session lifecycle (grant, scope, revoke) is proven, execution through the relay is not. |
-| Public X post | **ASK** |
+| Public X post | https://x.com/noob_jys/status/2129852754990674246 — tags @Celo, @CeloDevs and @selfxyz, with the demo link and clip |
 | Founder handles on X | **ASK** |
 | Follow @Celo and @CeloDevs | **ASK** — confirm |
 
@@ -253,7 +253,7 @@ exists but a secret or an account is missing. Not built means it is not there.
 | Identity changes what the product does | **met at a money step** | `bid/route.ts` runs the gate before the bid; `admitFromHeaders` verifies a signed bid on the spot, so a cold instance cannot fail a proven agent; `requireVerifiedBidder` refuses the rest |
 | Demo shows a verified agent paid and an unproven one refused | **met, locally** | `scripts/self-proof.sh` asserts both, on the bid itself, with the proof store emptied first |
 | ERC-8004 identity | **met on both** | agent id **10321** on Celo mainnet ([agent-api.self.xyz/api/agent/info/42220/10321](https://agent-api.self.xyz/api/agent/info/42220/10321)) and **1251** on Celo Sepolia, tx `0x2da5b904…fcf60f`; both minted tagged via `fleet.mjs identity` |
-| Public X post | **blocked** — a team account | — |
+| Public X post | **met** | https://x.com/noob_jys/status/2129852754990674246 — @Celo, @CeloDevs and @selfxyz tagged |
 
 #### The x402 payment
 
@@ -309,7 +309,7 @@ the builder holds.
 | 3 | Self `agentId` | one registration in the Self app | the `Self Agent ID` field, plus the agent page |
 | 4 | x402 settlement hash | an x402.celo.org seller key | the `x402 PayTo` field |
 | 5 | Named user and one real job | a person outside the team | the 25-point named-user field |
-| 6 | X post from a team member | a teammate's account | the track gate |
+| 6 | ~~X post from a team member~~ — done | https://x.com/noob_jys/status/2129852754990674246 | the track gate |
 
 Items 3, 4 and 6 are the Self track's gates. Items 1 and 2 landed on 7 Dec 2026, so
 the tagged on-chain record is no longer zero: the factory, the identity and the nine
