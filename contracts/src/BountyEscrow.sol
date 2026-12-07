@@ -20,7 +20,12 @@ import {IBountyFactory} from "./interfaces/IBountyFactory.sol";
 ///    another bounty, on new work, or after it goes stale.
 /// 3. The evaluator can withhold a payout. It can never take the money.
 ///    A failed or silent evaluator returns the funds to the buyer.
-/// 4. When the bounty is settled or refunded the escrow is closed. Every state
+/// 4. The evaluator is paid a fixed fee, set once for the whole market when this
+///    escrow's factory was deployed. The buyer deposits the budget AND the fee, so
+///    the fee is never taken out of the winner's price. The fee is paid the moment
+///    the evaluator signs a score, once per bounty, and a bounty the evaluator never
+///    scored returns the fee with the rest of the money.
+/// 5. When the bounty is settled or refunded the escrow is closed. Every state
 ///    changing function reverts afterwards.
 contract BountyEscrow is ReentrancyGuard {
     enum Status {
@@ -39,6 +44,10 @@ contract BountyEscrow is ReentrancyGuard {
         address token;
         address evaluator;
         uint256 budget;
+        /// @notice The fixed fee the evaluator is paid for this bounty, on top of the
+        /// budget. Set by the factory, never by the buyer, so a buyer cannot shop for
+        /// a cheap scorer.
+        uint256 evaluatorFee;
         uint256 bidDeadline;
         uint256 workDeadline;
         uint256 settleDeadline;
@@ -62,11 +71,17 @@ contract BountyEscrow is ReentrancyGuard {
     uint256 public bountyId;
     uint256 public parentBountyId;
     uint256 public budget;
+    /// @notice The fixed fee this bounty pays its evaluator. Fixed by the factory.
+    uint256 public evaluatorFee;
     uint256 public winnerBid;
     uint256 public bidDeadline;
     uint256 public workDeadline;
     uint256 public settleDeadline;
     uint8 public passScore;
+
+    /// @notice True once the evaluator has been paid this bounty's fee. The fee is
+    /// earned by scoring, so it is paid once, when the first score is settled.
+    bool public feePaid;
 
     Status public status;
     string public task;
@@ -82,7 +97,13 @@ contract BountyEscrow is ReentrancyGuard {
     event Bid(address indexed agent, uint256 amount);
     event Assigned(address indexed agent, uint256 amount);
     event WorkSubmitted(bytes32 workHash);
-    event Settled(uint8 score, bool passed, uint256 paidToWinner, uint256 returnedToBuyer);
+    event Settled(
+        uint8 score,
+        bool passed,
+        uint256 paidToWinner,
+        uint256 returnedToBuyer,
+        uint256 paidToEvaluator
+    );
     event Rework(uint256 newWorkDeadline);
     event Refunded(uint256 amount, string reason);
 
@@ -106,12 +127,13 @@ contract BountyEscrow is ReentrancyGuard {
             c.buyer == address(0) || c.token == address(0) || c.evaluator == address(0)
                 || c.budget == 0 || c.passScore > 100
         ) revert BadConfig();
+        if (c.evaluatorFee > c.budget) revert BadConfig();
         if (
             c.bidDeadline <= block.timestamp || c.workDeadline <= c.bidDeadline
                 || c.settleDeadline <= c.workDeadline
         ) revert BadConfig();
         if (address(this).balance != 0) revert BadConfig();
-        if (_balanceOf(c.token) != c.budget) revert BadConfig();
+        if (_balanceOf(c.token) != c.budget + c.evaluatorFee) revert BadConfig();
 
         factory = msg.sender;
         buyer = c.buyer;
@@ -120,6 +142,7 @@ contract BountyEscrow is ReentrancyGuard {
         bountyId = c.bountyId;
         parentBountyId = c.parentBountyId;
         budget = c.budget;
+        evaluatorFee = c.evaluatorFee;
         bidDeadline = c.bidDeadline;
         workDeadline = c.workDeadline;
         settleDeadline = c.settleDeadline;
@@ -196,6 +219,10 @@ contract BountyEscrow is ReentrancyGuard {
     /// @notice Hand the evaluator's signed score to the contract. Anyone may
     /// submit it, so the winner cannot sit on a failing result and the buyer
     /// cannot hide a passing one.
+    ///
+    /// @dev This is also the moment the evaluator is paid. The fee is earned by
+    /// scoring the work, and it is paid on the first score of the bounty, so a
+    /// rework after a failing score does not bill the buyer twice.
     function settle(uint8 score, uint256 nonce, uint256 sigDeadline, bytes calldata signature)
         external
         nonReentrant
@@ -211,6 +238,18 @@ contract BountyEscrow is ReentrancyGuard {
         nonceUsed[nonce] = true;
         finalScore = score;
 
+        // The fee is earned by scoring, not by passing, and the buyer deposited it on
+        // top of the budget, so it never comes out of the winner's price.
+        uint256 paidToEvaluator = 0;
+        if (!feePaid) {
+            feePaid = true;
+            paidToEvaluator = evaluatorFee;
+            if (paidToEvaluator > 0) {
+                IBountyFactory(factory).recordFee(evaluator, paidToEvaluator);
+                SafeTransfer.safeTransfer(token, evaluator, paidToEvaluator);
+            }
+        }
+
         uint256 payout = winnerBid;
         uint256 change = budget - payout;
 
@@ -219,11 +258,11 @@ contract BountyEscrow is ReentrancyGuard {
             IBountyFactory(factory).recordOutcome(winner, true, score);
             SafeTransfer.safeTransfer(token, winner, payout);
             if (change > 0) SafeTransfer.safeTransfer(token, buyer, change);
-            emit Settled(score, true, payout, change);
+            emit Settled(score, true, payout, change, paidToEvaluator);
         } else {
             status = Status.Failed;
             IBountyFactory(factory).recordOutcome(winner, false, score);
-            emit Settled(score, false, 0, 0);
+            emit Settled(score, false, 0, 0, paidToEvaluator);
         }
     }
 

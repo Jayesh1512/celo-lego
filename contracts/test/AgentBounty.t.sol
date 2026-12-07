@@ -20,13 +20,16 @@ contract AgentBountyTest is Test {
     address evaluator;
 
     uint256 constant BUDGET = 100e6;
+    /// @notice The market's fixed evaluator fee: 0.02 USDC, the same default the
+    /// deploy scripts use. The buyer deposits BUDGET + FEE for every bounty.
+    uint256 constant FEE = 20_000;
     uint8 constant PASS = 60;
 
     function setUp() public {
         evaluator = vm.addr(evaluatorPk);
         usdc = new MockERC20();
         impl = new BountyEscrow();
-        factory = new BountyFactory(address(impl));
+        factory = new BountyFactory(address(impl), FEE);
 
         usdc.mint(buyer, 1_000e6);
         usdc.mint(alice, 1_000e6);
@@ -86,19 +89,69 @@ contract AgentBountyTest is Test {
     function test_escrow_holds_only_its_own_money() public {
         (BountyEscrow bounty,) = _createAs(buyer, 0);
 
-        assertEq(usdc.balanceOf(address(bounty)), BUDGET);
+        assertEq(usdc.balanceOf(address(bounty)), BUDGET + FEE, "budget plus the evaluator fee");
         assertEq(usdc.balanceOf(address(factory)), 0, "factory must never hold funds");
         assertEq(uint8(bounty.status()), uint8(BountyEscrow.Status.Open));
         assertEq(bounty.buyer(), buyer);
         assertEq(bounty.budget(), BUDGET);
+        assertEq(bounty.evaluatorFee(), FEE);
+        assertEq(factory.evaluatorFee(), FEE);
     }
 
     function test_each_bounty_gets_its_own_contract() public {
         (BountyEscrow a,) = _createAs(buyer, 0);
         (BountyEscrow b,) = _createAs(buyer, 0);
         assertTrue(address(a) != address(b));
-        assertEq(usdc.balanceOf(address(a)), BUDGET);
-        assertEq(usdc.balanceOf(address(b)), BUDGET);
+        assertEq(usdc.balanceOf(address(a)), BUDGET + FEE);
+        assertEq(usdc.balanceOf(address(b)), BUDGET + FEE);
+    }
+
+    function test_the_fee_is_paid_once_per_bounty_and_never_from_the_winner() public {
+        (BountyEscrow bounty,) = _createAs(buyer, 0);
+        bytes32 hash = _runToSubmitted(bounty, 80e6);
+
+        uint256 evaluatorBefore = usdc.balanceOf(evaluator);
+        uint256 deadline = block.timestamp + 1 hours;
+
+        // A failing score is still a scored bounty: the evaluator did the work of
+        // judging it, so the fee is earned here, before the buyer takes the money back.
+        bounty.settle(10, 1, deadline, _sign(bounty, hash, 10, 1, deadline));
+        assertEq(usdc.balanceOf(evaluator) - evaluatorBefore, FEE, "scoring earns the fee");
+        assertEq(factory.evaluatorEarned(evaluator), FEE);
+
+        vm.prank(buyer);
+        bounty.rework(block.timestamp + 30 minutes);
+        bytes32 fixedHash = keccak256("fixed");
+        vm.prank(alice);
+        bounty.submitWork(fixedHash);
+
+        uint256 aliceBefore = usdc.balanceOf(alice);
+        bounty.settle(90, 2, deadline, _sign(bounty, fixedHash, 90, 2, deadline));
+
+        assertEq(uint8(bounty.status()), uint8(BountyEscrow.Status.Passed));
+        assertEq(usdc.balanceOf(alice) - aliceBefore, 80e6, "the winner is paid its full bid");
+        assertEq(usdc.balanceOf(evaluator) - evaluatorBefore, FEE, "the fee is never billed twice");
+        assertEq(factory.evaluatorEarned(evaluator), FEE);
+    }
+
+    function test_only_a_bounty_can_pay_an_evaluator_fee() public {
+        vm.prank(address(0xDEAD));
+        vm.expectRevert(BountyFactory.BadConfig.selector);
+        factory.recordFee(evaluator, FEE);
+    }
+
+    function test_a_fee_larger_than_the_budget_is_refused() public {
+        // A market whose fee exceeds the budget would leave the escrow short on a
+        // pass. It is refused at creation, not at settlement.
+        BountyFactory greedy = new BountyFactory(address(impl), BUDGET + 1);
+        vm.prank(buyer);
+        usdc.approve(address(greedy), type(uint256).max);
+
+        vm.prank(buyer);
+        vm.expectRevert(BountyFactory.BadConfig.selector);
+        greedy.createBounty(
+            address(usdc), BUDGET, 1 hours, 1 hours, 1 hours, PASS, evaluator, 0, "audit a repository"
+        );
     }
 
     function test_initialize_twice_reverts() public {
@@ -207,6 +260,7 @@ contract AgentBountyTest is Test {
 
         uint256 aliceBefore = usdc.balanceOf(alice);
         uint256 buyerBefore = usdc.balanceOf(buyer);
+        uint256 evaluatorBefore = usdc.balanceOf(evaluator);
 
         bytes memory sig = _sign(bounty, hash, 85, 1, block.timestamp + 1 hours);
         vm.prank(bob); // anyone may submit the evaluator's result
@@ -215,6 +269,8 @@ contract AgentBountyTest is Test {
         assertEq(uint8(bounty.status()), uint8(BountyEscrow.Status.Passed));
         assertEq(usdc.balanceOf(alice) - aliceBefore, 80e6, "winner paid its bid");
         assertEq(usdc.balanceOf(buyer) - buyerBefore, 20e6, "unused budget goes back");
+        assertEq(usdc.balanceOf(evaluator) - evaluatorBefore, FEE, "the evaluator is paid its fee");
+        assertEq(factory.evaluatorEarned(evaluator), FEE, "and the market records it");
         assertEq(usdc.balanceOf(address(bounty)), 0, "escrow is empty once closed");
         assertEq(factory.won(alice), 1);
         assertEq(bounty.finalScore(), 85, "the score is written on the escrow");
@@ -227,17 +283,19 @@ contract AgentBountyTest is Test {
         bytes32 hash = _runToSubmitted(bounty, 80e6);
 
         uint256 aliceBefore = usdc.balanceOf(alice);
+        uint256 evaluatorBefore = usdc.balanceOf(evaluator);
         bytes memory sig = _sign(bounty, hash, 40, 1, block.timestamp + 1 hours);
         bounty.settle(40, 1, block.timestamp + 1 hours, sig);
 
         assertEq(uint8(bounty.status()), uint8(BountyEscrow.Status.Failed));
         assertEq(usdc.balanceOf(alice), aliceBefore, "failed work is not paid");
+        assertEq(usdc.balanceOf(evaluator) - evaluatorBefore, FEE, "judging it is still work");
         assertEq(factory.failed(alice), 1);
 
         uint256 buyerBefore = usdc.balanceOf(buyer);
         vm.prank(buyer);
         bounty.refund();
-        assertEq(usdc.balanceOf(buyer) - buyerBefore, BUDGET);
+        assertEq(usdc.balanceOf(buyer) - buyerBefore, BUDGET, "the fee is not returned after a score");
         assertEq(usdc.balanceOf(address(bounty)), 0);
     }
 
@@ -335,7 +393,7 @@ contract AgentBountyTest is Test {
         vm.prank(buyer);
         bounty.refund();
 
-        assertEq(usdc.balanceOf(buyer) - before, BUDGET);
+        assertEq(usdc.balanceOf(buyer) - before, BUDGET + FEE, "an empty auction costs nothing");
         assertEq(uint8(bounty.status()), uint8(BountyEscrow.Status.Refunded));
     }
 
@@ -349,7 +407,8 @@ contract AgentBountyTest is Test {
         vm.prank(buyer);
         bounty.refundIfEvaluatorSilent();
 
-        assertEq(usdc.balanceOf(buyer) - before, BUDGET);
+        assertEq(usdc.balanceOf(buyer) - before, BUDGET + FEE, "no score, so no fee either");
+        assertEq(factory.evaluatorEarned(evaluator), 0);
         assertEq(factory.failed(alice), 0, "our silence is not the agent's fault");
     }
 
@@ -377,14 +436,18 @@ contract AgentBountyTest is Test {
         root.settle(90, 1, deadline, _sign(root, hash, 90, 1, deadline));
 
         assertEq(usdc.balanceOf(alice), 1_080e6, "alice was paid");
+        assertEq(factory.evaluatorEarned(evaluator), FEE, "scoring the root paid the evaluator");
 
         (BountyEscrow child, uint256 childId) = _createAs(alice, rootId);
 
         assertEq(childId, rootId + 1);
         assertEq(child.buyer(), alice);
         assertEq(child.parentBountyId(), rootId);
-        assertEq(usdc.balanceOf(address(child)), BUDGET);
-        assertEq(usdc.balanceOf(alice), 1_080e6 - BUDGET, "the helper bounty is paid from earnings");
+        assertEq(usdc.balanceOf(address(child)), BUDGET + FEE);
+        assertEq(child.evaluatorFee(), FEE, "a helper bounty pays the same fixed fee");
+        assertEq(
+            usdc.balanceOf(alice), 1_080e6 - BUDGET - FEE, "the helper bounty is paid from earnings"
+        );
     }
 
     function test_only_a_bounty_can_write_reputation() public {

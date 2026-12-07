@@ -21,4 +21,7 @@ interface IBountyFactory {
 
     /// @notice Called by a bounty escrow once it has scored the winner's work.
     function recordOutcome(address agent, bool passed, uint8 score) external;
+
+    /// @notice Called by a bounty escrow the moment it pays this evaluator.
+    function recordFee(address evaluator, uint256 amount) external;
 }

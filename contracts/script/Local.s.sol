@@ -13,17 +13,19 @@ contract Local is Script {
     function run() external returns (address token, address implementation, address factory) {
         address buyer = vm.envAddress("BUYER");
         uint256 mint = vm.envOr("MINT", uint256(1_000e6));
+        uint256 evaluatorFee = vm.envOr("EVALUATOR_FEE", uint256(20_000));
 
         vm.startBroadcast();
         token = address(new MockERC20());
         MockERC20(token).mint(buyer, mint);
         implementation = address(new BountyEscrow());
-        factory = address(new BountyFactory(implementation));
+        factory = address(new BountyFactory(implementation, evaluatorFee));
         vm.stopBroadcast();
 
         console.log("token:                   ", token);
         console.log("implementation:          ", implementation);
         console.log("factory:                 ", factory);
+        console.log("evaluator fee:           ", evaluatorFee);
         console.log("buyer:                   ", buyer);
         console.log("chain id:                ", block.chainid);
     }

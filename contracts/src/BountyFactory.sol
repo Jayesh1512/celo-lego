@@ -17,9 +17,20 @@ import {IBountyFactory} from "./interfaces/IBountyFactory.sol";
 contract BountyFactory is IBountyFactory {
     address public immutable implementation;
 
+    /// @notice The fixed fee every bounty on this market pays its evaluator.
+    ///
+    /// It is set once, here, at deployment. There is no setter, because a
+    /// market whose fee can be changed after a buyer has priced a task is a
+    /// market a buyer cannot plan against. A new fee means a new factory.
+    uint256 public immutable evaluatorFee;
+
     uint256 public bountyCount;
     mapping(uint256 => address) public escrowOf;
     mapping(address => bool) public isBounty;
+
+    /// @notice Everything each evaluator has been paid, in token units. Only a
+    /// bounty escrow can raise it, and only when it settles a score.
+    mapping(address => uint256) public evaluatorEarned;
 
     /// @notice Bounties whose work passed the evaluator.
     mapping(address => uint256) public won;
@@ -36,6 +47,7 @@ contract BountyFactory is IBountyFactory {
         uint256 parentBountyId,
         address token,
         uint256 budget,
+        uint256 evaluatorFee,
         address evaluator,
         uint256 bidDeadline,
         uint256 workDeadline,
@@ -45,16 +57,23 @@ contract BountyFactory is IBountyFactory {
     event Outcome(
         address indexed agent, bool passed, uint8 score, uint256 won, uint256 failed
     );
+    /// @notice The evaluator was paid its fee for scoring one bounty.
+    event Fee(address indexed evaluator, uint256 amount, uint256 total);
 
     error BadConfig();
 
-    constructor(address implementation_) {
+    constructor(address implementation_, uint256 evaluatorFee_) {
         if (implementation_.code.length == 0) revert BadConfig();
         implementation = implementation_;
+        evaluatorFee = evaluatorFee_;
     }
 
     /// @notice Open a bounty. The buyer's deposit is pulled into the new escrow
     /// immediately, so an unfunded bounty cannot exist.
+    ///
+    /// The deposit is the budget PLUS this market's fixed evaluator fee. The budget
+    /// is what the winner may bid against; the fee is what the evaluator earns for
+    /// scoring the bounty, and it is never taken out of the winner's price.
     /// @param parentBountyId The bounty this one was hired out of, or 0 for a root bounty.
     function createBounty(
         address token,
@@ -71,6 +90,7 @@ contract BountyFactory is IBountyFactory {
             token == address(0) || budget == 0 || evaluator == address(0)
                 || bidSeconds == 0 || workSeconds == 0 || settleSeconds == 0 || passScore > 100
         ) revert BadConfig();
+        if (evaluatorFee > budget) revert BadConfig();
         if (parentBountyId != 0 && escrowOf[parentBountyId] == address(0)) revert BadConfig();
 
         bountyId = ++bountyCount;
@@ -78,7 +98,7 @@ contract BountyFactory is IBountyFactory {
         isBounty[escrow] = true;
         escrowOf[bountyId] = escrow;
 
-        SafeTransfer.safeTransferFrom(token, msg.sender, escrow, budget);
+        SafeTransfer.safeTransferFrom(token, msg.sender, escrow, budget + evaluatorFee);
 
         uint256 bidDeadline = block.timestamp + bidSeconds;
 
@@ -90,6 +110,7 @@ contract BountyFactory is IBountyFactory {
                 token: token,
                 evaluator: evaluator,
                 budget: budget,
+                evaluatorFee: evaluatorFee,
                 bidDeadline: bidDeadline,
                 workDeadline: bidDeadline + workSeconds,
                 settleDeadline: bidDeadline + workSeconds + settleSeconds,
@@ -105,6 +126,7 @@ contract BountyFactory is IBountyFactory {
             parentBountyId,
             token,
             budget,
+            evaluatorFee,
             evaluator,
             bidDeadline,
             bidDeadline + workSeconds,
@@ -177,5 +199,13 @@ contract BountyFactory is IBountyFactory {
 
     function agentStats(address agent) external view returns (uint256 won_, uint256 failed_) {
         return (won[agent], failed[agent]);
+    }
+
+    /// @notice Called by a bounty escrow the moment it pays its evaluator. Only an
+    /// escrow this factory created can write this, so the ledger cannot be faked.
+    function recordFee(address evaluator, uint256 amount) external {
+        if (!isBounty[msg.sender]) revert BadConfig();
+        evaluatorEarned[evaluator] += amount;
+        emit Fee(evaluator, amount, evaluatorEarned[evaluator]);
     }
 }
