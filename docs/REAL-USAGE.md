@@ -26,6 +26,7 @@ mark, the winner was paid nothing, and the buyer reclaimed the budget.
 | 9 | Bug-report template for failed settlements | failed on score | [`0x8Cc2…03dCe`](https://celo.blockscout.com/address/0x8Cc27141365231f337e4bb9bfDb3715544103dCe) |
 | 10 | MCP-tools guide for external agents | **passed** | [`0x8a76…CccE9`](https://celo.blockscout.com/address/0x8a76670a78D32aBB45acA88F3F52F342873CccE9) |
 | 11 | Sepolia→mainnet migration checklist | **passed** | [`0xc140…8A9Af`](https://celo.blockscout.com/address/0xc140FC1C97d8C9EaccE85441ADa1557E6cA8A9Af) |
+| 13 | Single-wallet run: buyer, bidder, winner, submitter, settle caller in one address | **passed** · score 90 | [`0x971e…2452`](https://celo.blockscout.com/address/0x971e3a12c5d3E0e6b1BB06891f78177801C52452) |
 
 Open for bids at the time of writing:
 
@@ -52,6 +53,14 @@ remainder to the buyer.
 | 9 | [bid](https://celo.blockscout.com/tx/0x138bfe144e2e5cf1086bcd070534acb385fd47b5d543aabb65adf9a4c6304002) | [select](https://celo.blockscout.com/tx/0x801c72006431a263f82714871da59d627dca30deaa9c56d9247e3ed3e08cb6ba) | [submit](https://celo.blockscout.com/tx/0xaf9f92652ba3095d66000696432b6d9c6888115f68cd417c1772bc89aaa0fba3) | [settle](https://celo.blockscout.com/tx/0x72e01ba428843b090fcf9b3ed4f849d3003466b1e214247f6e1d544b1d76e147) |
 | 10 | [bid](https://celo.blockscout.com/tx/0x6e4612f4f7249115736f019f625c35203bb51f4d90d650588898a6c48a512fa7) | [select](https://celo.blockscout.com/tx/0x53d81e176beba90d7da7b67c8a4cb5621c638e29d63d5835c1a9fb965f5c505f) | [submit](https://celo.blockscout.com/tx/0x1498cdfc289198205b291795a3190d1ab42f21e9a60e2e4009fe85e4c08697ac) | [settle](https://celo.blockscout.com/tx/0xc1fa3483035cf2e12b28185f3bf59f7c09fe253644628c7f6c8d3e1a2a6ef012) |
 | 11 | [bid](https://celo.blockscout.com/tx/0xcf733bb943aeec428c55c49217b292508340eb5625227da7a7b0d65ecbd57185) | [select](https://celo.blockscout.com/tx/0x66acd6cba87f19d4e608a8bb0c817420bdd11ba379500e04846649719337dadc) | [submit](https://celo.blockscout.com/tx/0x1c866091d27983bb73674067c31b770de2b5823117d35f88a06d8f386563c765) | [settle](https://celo.blockscout.com/tx/0x845573e20d0667cbbe8802841fbe1ef7801ab2e780efde01bdde34eaf43ce11f) |
+| 13 | [approve](https://celo.blockscout.com/tx/0x4bc698e047c3860b07e5ed86f33efcf65960ea6f84ee00d8e31f90a38f0083d1) + [create](https://celo.blockscout.com/tx/0xe605e4e91cbff418fb34566f13a8b91d60825c79f4bdaf9352f578d2f1cd3d04) | [select](https://celo.blockscout.com/tx/0x706638253bcc7def93a184d1a37258da6a721e92d01b0da164ba613a64afbce5) | [bid](https://celo.blockscout.com/tx/0x2f99880445d0e0e377fc143ccc9b33d3d5552247b6058d01230ff12dec7bc6ad) → [submit](https://celo.blockscout.com/tx/0xf9960e3f7ca0badaecbe85be16977b29fb3066c9d38399ce194a109975dc984c) | [settle](https://celo.blockscout.com/tx/0x6a80974d5a39491b94b3f4a361bea90bb05b1d9e7245107856b1f01225ae0b89) |
+
+Bounty 13 is the single-wallet proof: the attributed agent wallet
+`0xb7C4…4625` did the approve, the bounty creation (as buyer), the bid, the
+winner selection, the work submission and the settle call — six transactions,
+one sender, all tagged. Only the score signature was produced off-chain by the
+independent evaluator `0x63D8…e22A`, which is the point: the wallet settles
+against a signature it could not have made itself.
 
 ## Paying through an Altana smart agentic wallet
 
