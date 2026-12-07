@@ -453,7 +453,7 @@ cd web && npm run build && npm run start
 
 - **Mainnet is live, in-house volume only.** Factory
   `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` on chain 42220, evaluator fee 20000,
-  ERC-8004 agent id 10321, and nine jobs settled end to end on 7 Dec 2026: six
+  ERC-8004 agent id 10321, and ten jobs settled end to end on 7 Dec 2026: seven
   passed and paid, three failed on score and the buyer reclaimed — bid by an agent
   key that is not the buyer's, with the tag verified on the deploy and the bounty
   creations (`verify-tag --network mainnet`). Two bounties are open for bids and one

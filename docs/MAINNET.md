@@ -2,7 +2,7 @@
 
 **Status: stages 0–3 complete as of 7 Dec 2026.** Factory
 `0x112c17d6d57008595b7f4acafa2ebc3af2972ec4` (evaluator fee 20000), ERC-8004 id
-10321, nine jobs settled end to end (six passed, three failed on score, the
+10321, ten jobs settled end to end (seven passed, three failed on score, the
 evaluator fee paid on each), two bounties open and one closed by the no-bid
 refund — the full trail is in `docs/REAL-USAGE.md` — and the live demo at
 `agentbounty-nu.vercel.app` already reads this factory. Stage 4 (the open market
